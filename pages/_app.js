@@ -1,5 +1,7 @@
 import 'lenis/dist/lenis.css';
 import '../styles/globals.css';
+import '../styles/room.css';
+import '../styles/reactbits.css';
 import Head from 'next/head';
 import SmoothScroll from '../components/SmoothScroll';
 

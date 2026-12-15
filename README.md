@@ -43,34 +43,32 @@ npm start
 ## Project Structure
 
 ```
-portfolio-nextjs/
-├── components/          # React components
-│   ├── Header.js
-│   ├── Footer.js
-│   ├── Hero.js
-│   ├── About.js
-│   ├── Projects.js
-│   └── Contact.js
-├── pages/              # Next.js pages
-│   ├── _app.js         # App wrapper with global styles
-│   ├── index.js        # Home page
-│   └── projects/       # Project detail pages
-│       └── [slug].js   # Dynamic project pages
-├── public/             # Static assets
-│   └── assets/         # Images, icons, SVGs
-├── styles/             # CSS files
-│   ├── globals.css     # Global styles
-│   ├── style.css       # Main styles
-│   └── responsive.css  # Responsive styles
-└── next.config.js      # Next.js configuration
+├── components/
+│   ├── room/            # "Reading Room" site: WebGL particle stage, sections, chrome, contact form
+│   ├── reactbits/       # Adapted React Bits components (Dither Veil, Noise, Target Cursor)
+│   ├── ResumeModal.js
+│   ├── SentAnimation.js
+│   └── SmoothScroll.js  # Lenis smooth scrolling
+├── lib/
+│   ├── content.js       # Home page copy, projects, skills, journey
+│   ├── cases.js         # Case-study pages
+│   ├── shapes.js        # Particle shape generators
+│   └── roomStore.js     # Shared scroll/scene state
+├── pages/
+│   ├── index.js
+│   ├── projects/[slug].js  # Case files
+│   └── api/contact.js
+├── public/assets/       # Portrait, project screenshots, résumé, favicons
+└── styles/              # globals.css, room.css, reactbits.css
 ```
 
 ## Technologies Used
 
-- **Next.js 16**: React framework with SSR
-- **React 19**: UI library
-- **CSS3**: Custom styling with animations
-- **Next/Image**: Optimized image loading
+- **Next.js 16** and **React 19**
+- **three.js** with **@react-three/fiber** for the particle stage
+- **ogl** for the Dither Veil shader
+- **framer-motion** for transitions, **Lenis** for smooth scrolling
+- Plain CSS, no framework
 
 ## Deployment
 

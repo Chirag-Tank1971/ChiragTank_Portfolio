@@ -12,7 +12,12 @@ const themeScript = `
 export default function Document() {
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap"
+        />
+      </Head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Main />
