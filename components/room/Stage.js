@@ -474,7 +474,7 @@ function Particles({ N, reduced, pointer }) {
     const km = 1 - Math.pow(0.0005, delta); // quick follow, slight trail
     u.uMouse.value.x += (pt.nx - u.uMouse.value.x) * km;
     u.uMouse.value.y += (pt.ny - u.uMouse.value.y) * km;
-    u.uHover.value += ((interactive && pt.inside ? 1 : 0) - u.uHover.value) * (1 - Math.pow(0.01, delta));
+    u.uHover.value += ((interactive && pt.inside && !st.dialogOpen ? 1 : 0) - u.uHover.value) * (1 - Math.pow(0.01, delta));
     // Holding ramps up over ~half a second (a click barely moves it); release eases back.
     const pressK = pt.pressed ? 1 - Math.pow(0.08, delta) : 1 - Math.pow(0.004, delta);
     u.uPress.value += ((interactive && pt.pressed ? 1 : 0) - u.uPress.value) * pressK;
@@ -494,7 +494,7 @@ function Particles({ N, reduced, pointer }) {
     const ey = 1.65 * sm.s * unitsToNdc;
     const qx = (pt.nx - tmp.x) / ex;
     const qy = (pt.ny - tmp.y) / ey;
-    const over = interactive && pt.inside && want !== 'scatter' && qx * qx + qy * qy < 1;
+    const over = interactive && pt.inside && !st.dialogOpen && want !== 'scatter' && qx * qx + qy * qy < 1;
     if (over !== st.dotsHover) roomStore.set({ dotsHover: over });
 
     if (pedestal.current) {
@@ -662,13 +662,15 @@ export default function Stage() {
       p.x = e.clientX / window.innerWidth - 0.5;
       p.y = e.clientY / window.innerHeight - 0.5;
     };
+    // A pointer over an open dialog (the résumé) is not over the dots.
+    const overDialog = (t) => t && t.closest && t.closest('[role="dialog"]');
     const onMove = (e) => {
       place(e);
-      p.inside = true;
+      p.inside = !overDialog(e.target);
     };
     const onDown = (e) => {
       place(e);
-      p.inside = true;
+      p.inside = !overDialog(e.target);
       if (isControl(e.target)) return;
       p.pressed = true;
       p.ripples[p.next % 3] = { x: p.nx, y: p.ny, t: performance.now() };
