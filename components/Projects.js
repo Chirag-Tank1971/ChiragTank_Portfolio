@@ -4,6 +4,17 @@ import { motion } from 'framer-motion';
 
 const projects = [
   {
+    id: 'kursi',
+    title: 'Kursi',
+    subtitle: '3D Movie Ticket Booking',
+    description: 'A cinema booking app where you see the screen from your seat before paying for it. The 500-seat hall is rendered in 3D, seats update live as others book, held seats stay yours while you pay, and friends can choose seats together from a shared link. Payments are simulated.',
+    image: '/assets/project_img/kursi.png',
+    liveLink: 'https://kursi-find-your-seat.vercel.app/',
+    codeLink: 'https://github.com/Chirag-Tank1971/Kursi_FindYourSeat',
+    link: '/projects/kursi',
+    tags: ['Next.js', 'TypeScript', 'React Three Fiber', 'Node.js', 'Express', 'PostgreSQL', 'Redis', 'Playwright']
+  },
+  {
     id: 'taskflow',
     title: 'TaskFlow',
     subtitle: 'AI Task Management System',
@@ -57,7 +68,7 @@ export default function Projects() {
         >
           <h2 className="section-title">Projects</h2>
           <p className="section-subtitle">
-            A task-routing system, a trading bot and an online store, each deployed and linked below.
+            A 3D ticket booking app, a task-routing system, a trading bot and an online store, each deployed and linked below.
           </p>
         </motion.div>
 

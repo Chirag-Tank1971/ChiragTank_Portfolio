@@ -8,6 +8,21 @@ import Footer from '../../components/Footer';
 import ResumeModal from '../../components/ResumeModal';
 
 const projectData = {
+  kursi: {
+    title: 'Kursi',
+    subtitle: '3D Movie Ticket Booking Platform',
+    description: 'A cinema booking app where you walk the hall in 3D and see the screen from any seat before you book it. Payments are simulated.',
+    liveLink: 'https://kursi-find-your-seat.vercel.app/',
+    codeLink: 'https://github.com/Chirag-Tank1971/Kursi_FindYourSeat',
+    image: '/assets/project_img/kursi.png',
+    paragraphs: [
+      'The booking page renders a 500-seat hall with three.js through React Three Fiber. Click a seat and the camera sits you in it, with the film playing on the screen. Seats are instanced meshes, so the whole hall takes only a handful of draw calls.',
+      'Seats grey out for everyone the moment someone else takes them, using server-sent events, and held seats stay reserved while you pay. A shared link lets friends see each other\'s picks and choose seats together, with Redis pub/sub passing updates between API servers.',
+      'The seat list is a keyboard-navigable ARIA grid for people who cannot use the 3D view. Replacing the 3D opening curtains with CSS ones on phones took the mobile Lighthouse performance score from 44 to 81 and main-thread blocking time from 5,070 ms to 160 ms.',
+      'Every push runs unit, Playwright browser, screenshot, accessibility and Lighthouse checks in GitHub Actions. Backend integration tests against Postgres and Redis verify that a seat is never sold twice under heavy concurrency.'
+    ],
+    tools: ['Next.js', 'TypeScript', 'React Three Fiber', 'Three.js', 'Node.js', 'Express', 'PostgreSQL', 'Redis', 'Server-Sent Events', 'Playwright', 'GitHub Actions', 'Vercel', 'Render']
+  },
   taskflow: {
     title: 'TaskFlow',
     subtitle: 'AI Task Management System',
