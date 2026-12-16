@@ -3274,6 +3274,49 @@ button:hover > .rr-arr {
   cursor: default;
 }
 
+/* ---------- sound switch (lib/sfx.js) ---------- */
+.rr-sound {
+  padding: 9px 12px;
+}
+.rr-sound svg {
+  display: block;
+  overflow: visible;
+}
+.rr-sound-body {
+  fill: currentColor;
+}
+.rr-sound-waves path,
+.rr-sound-x {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.rr-sound-x {
+  opacity: 0.55;
+}
+.rr-sound.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+/* The waves pulse gently while sound is on. */
+.rr-sound.is-on .rr-sound-waves path {
+  animation: rr-wave 1.6s ease-in-out infinite;
+}
+.rr-sound.is-on .rr-sound-waves path:last-child {
+  animation-delay: 0.2s;
+}
+@keyframes rr-wave {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-sound.is-on .rr-sound-waves path {
+    animation: none;
+  }
+}
+
 /* ---------- approach sticker rain (StickerRain.js) ---------- */
 .rr-rain {
   position: absolute;

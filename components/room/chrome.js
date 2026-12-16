@@ -4,7 +4,7 @@ import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
 import { paletteOf, INK, WHITE } from '../../lib/palette';
 import { StickerSheet } from './StickerName';
-import { StatusLabel, ResumeLabel } from './feedback';
+import { StatusLabel, ResumeLabel, SoundToggle } from './feedback';
 
 export const FOLIOS = 180;
 
@@ -329,6 +329,7 @@ export function TopBar({ onOpenResume }) {
         <button type="button" className="rr-pill rr-resume" onClick={onOpenResume}>
           <ResumeLabel />
         </button>
+        <SoundToggle />
         <button
           type="button"
           className="rr-pill rr-menu-btn"

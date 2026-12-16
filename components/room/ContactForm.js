@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import SentAnimation from '../SentAnimation';
 import { EMAIL } from '../../lib/content';
+import { sfx } from '../../lib/sfx';
 
 // Same behaviour as the previous contact form: validation, honeypot, and a
 // POST to /api/contact (Resend).
@@ -41,6 +42,7 @@ export default function ContactForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || 'Request failed');
+      sfx.chime();
       setSent(true);
     } catch {
       setSendError(`Could not send your message. Please try again, or email me at ${EMAIL}.`);

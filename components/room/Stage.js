@@ -9,6 +9,7 @@ import { roomStore, skillLabels, labBoxes } from '../../lib/roomStore';
 import { LAB_REGIONS, LAB_FONTS } from '../../lib/lab';
 import { NAME_GLYPHS, NAME_WIDTH, NAME_CAP } from '../../lib/nameGlyphs';
 import { DEFAULT_PALETTE, paletteOf } from '../../lib/palette';
+import { sfx } from '../../lib/sfx';
 import {
   portraitShape,
   textShape,
@@ -710,6 +711,12 @@ function Particles({ N, reduced, pointer }) {
             return Math.abs(dx) < nameMark.letters[li].halfW + 0.05 && Math.abs(dy) < NAME_CAP / 2 + 0.08;
           });
           if (hit < 0) return;
+          // A whoosh for the flip, then little pops as the hop runs down the word.
+          sfx.flip();
+          letterState.forEach((_, j) => {
+            const d = Math.abs(j - hit);
+            if (d > 0 && d < 5) setTimeout(() => sfx.pop(1.5 - d * 0.12), d * 70);
+          });
           letterState[hit].flipTo += Math.PI * 2;
           letterState.forEach((s, j) => {
             const d = Math.abs(j - hit);

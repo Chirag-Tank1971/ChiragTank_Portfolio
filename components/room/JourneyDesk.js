@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { sfx } from '../../lib/sfx';
 import {
   animate,
   motion,
@@ -91,6 +92,7 @@ function Card({ m, idx, total, active, z, bounds, canDrag, reduce, onPick, onTop
         const [sx, sy] = downAt.current;
         if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) return;
         onTop(idx);
+        sfx.flip();
         if (active) setFlipped((f) => !f);
         else onPick(idx);
       }}

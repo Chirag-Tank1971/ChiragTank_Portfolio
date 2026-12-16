@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { roomStore } from '../../lib/roomStore';
+import { sfx } from '../../lib/sfx';
 
 /* --------------------------------------------------------------------------
    A small drawing pad in the hero. Whatever the visitor draws, the portrait's
@@ -82,7 +83,11 @@ function Pad({ onClose }) {
     if (!pen.current) return;
     pen.current = null;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => publish(ref.current), 250);
+    timer.current = setTimeout(() => {
+      publish(ref.current);
+      // a sparkly pop as the dots take the new shape
+      sfx.pop(1.4);
+    }, 250);
   };
 
   const clear = () => {

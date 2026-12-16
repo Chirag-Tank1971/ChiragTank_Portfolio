@@ -14,6 +14,7 @@ import JourneyDesk from './JourneyDesk';
 import { DissolveText } from './Dissolve';
 import DrawPad from './DrawPad';
 import StickerRain from './StickerRain';
+import { sfx } from '../../lib/sfx';
 
 const ease = [0.16, 1, 0.3, 1];
 const selChapter = (s) => s.chapter;
@@ -601,6 +602,7 @@ export function Contact({ onOpenResume }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(EMAIL);
+      sfx.stamp();
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {

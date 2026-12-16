@@ -3,12 +3,14 @@ import {
   animate,
   motion,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'framer-motion';
 import { STICKERS, DieCut } from './StickerName';
+import { sfx } from '../../lib/sfx';
 
 /* --------------------------------------------------------------------------
    The Approach section's sticker rain: as you scroll through the pinned
@@ -74,15 +76,27 @@ function Drop({ drop, progress, scale, canDrag, reduce, pin, onBurst }) {
   const cancel = () => {
     if (!press.current) return;
     press.current.anim.stop();
+    press.current.hush();
     press.current = null;
     animate(charge, 0, { type: 'spring', stiffness: 500, damping: 18 });
   };
   const onPointerDown = (e) => {
     if (gone) return;
+    // A rising whine while it charges; only once a press lasts a moment,
+    // so plain clicks and drags stay quiet.
+    let hush = () => {};
+    const wait = setTimeout(() => {
+      hush = sfx.charge(HOLD_MS - 150);
+    }, 150);
+    const stopSound = () => {
+      clearTimeout(wait);
+      hush();
+    };
     const anim = animate(charge, 1, {
       duration: HOLD_MS / 1000,
       ease: 'easeIn',
       onComplete: () => {
+        stopSound();
         press.current = null;
         const r = grab.current.getBoundingClientRect();
         onBurst({ cx: r.left + r.width / 2, cy: r.top + r.height / 2, size: r.width, art });
@@ -92,7 +106,7 @@ function Drop({ drop, progress, scale, canDrag, reduce, pin, onBurst }) {
         back.current = setTimeout(() => setGone(false), BACK_MS);
       },
     });
-    press.current = { x: e.clientX, y: e.clientY, anim };
+    press.current = { x: e.clientX, y: e.clientY, anim, hush: stopSound };
   };
   const onPointerMove = (e) => {
     const p = press.current;
@@ -106,6 +120,13 @@ function Drop({ drop, progress, scale, canDrag, reduce, pin, onBurst }) {
   // A squash as it hits the pile.
   const scaleY = useTransform(t, [0, 0.92, 1, 1.06], [1.06, 1.06, 1, 0.9]);
   const opacity = useTransform(raw, [0, 0.4], [0, 1]);
+  // A thud as it lands (scrolling down only).
+  const wasDown = useRef(false);
+  useMotionValueEvent(raw, 'change', (v) => {
+    const down = v >= 1;
+    if (down && !wasDown.current) sfx.slap(size / 200);
+    wasDown.current = down;
+  });
 
   const px = Math.round(size * scale);
   return (
@@ -249,11 +270,13 @@ export default function StickerRain({ target }) {
       };
     });
     setPops((p) => [...p, ...born].slice(-MAX_POPS));
+    sfx.pop(0.9 + Math.random() * 0.4);
   };
 
   // A held sticker blows up into smaller copies of itself that fly out all ways.
   const onBurst = ({ cx, cy, size, art }) => {
     lastBurst.current = performance.now();
+    sfx.burst();
     const rect = pin.current.getBoundingClientRect();
     const x = cx - rect.left;
     const y = cy - rect.top;

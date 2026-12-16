@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { sfx, setSound, useSound } from '../../lib/sfx';
 
 /* --------------------------------------------------------------------------
    Small feedback touches shared by every page:
@@ -67,6 +68,37 @@ export function ResumeLabel() {
   );
 }
 
+/* The sound switch in the top bar: a speaker with waves when on. */
+export function SoundToggle() {
+  const on = useSound();
+  return (
+    <button
+      type="button"
+      className={`rr-pill rr-sound${on ? ' is-on' : ''}`}
+      aria-pressed={on}
+      aria-label={on ? 'Turn sound effects off' : 'Turn sound effects on'}
+      title={on ? 'Sound on' : 'Sound off'}
+      onClick={() => {
+        setSound(!on);
+        // Confirm it audibly the moment it is switched on.
+        if (!on) setTimeout(() => sfx.pop(1.2), 30);
+      }}
+    >
+      <svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+        <path className="rr-sound-body" d="M2 5.5h3.2L9.5 2v12L5.2 10.5H2z" />
+        {on ? (
+          <g className="rr-sound-waves">
+            <path d="M12.5 5.2a4 4 0 0 1 0 5.6" />
+            <path d="M15 3a7 7 0 0 1 0 10" />
+          </g>
+        ) : (
+          <path className="rr-sound-x" d="M12.8 5.5l5 5M17.8 5.5l-5 5" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
 export function useFeedback() {
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -81,7 +113,10 @@ export function useFeedback() {
 
     const onDown = (e) => {
       const t = e.target.closest?.(PRESSABLE);
-      if (!t || t.disabled || reduce.matches) return;
+      if (!t || t.disabled) return;
+      // The sound switch confirms itself; everything else ticks.
+      if (!t.classList.contains('rr-sound')) sfx.tick();
+      if (reduce.matches) return;
       burst(e.clientX, e.clientY);
       if (e.pointerType === 'touch') navigator.vibrate?.(8);
     };

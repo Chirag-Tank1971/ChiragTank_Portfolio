@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { INK, WHITE, RED, BLUE, SUN, GREEN } from '../../lib/palette';
+import { sfx } from '../../lib/sfx';
 
 /* --------------------------------------------------------------------------
    "Chirag Tank" where each letter peels into a sticker on hover (tap on
@@ -216,6 +217,7 @@ export default function StickerName() {
   }, []);
 
   const peel = (k) => {
+    if (!on[k]) sfx.peel();
     clearTimeout(timers.current[k]);
     setLast(k);
     setOn((s) => (s[k] ? s : { ...s, [k]: true }));

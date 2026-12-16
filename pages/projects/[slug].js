@@ -8,7 +8,7 @@ import Noise from '../../components/reactbits/Noise';
 import { CASES } from '../../lib/cases';
 import { PROJECTS, EMAIL } from '../../lib/content';
 import { useDirector, usePalette, ZoneRail, Cursor } from '../../components/room/chrome';
-import { useFeedback, StatusLabel, ResumeLabel, Arrow } from '../../components/room/feedback';
+import { useFeedback, StatusLabel, ResumeLabel, Arrow, SoundToggle } from '../../components/room/feedback';
 import { Scramble, Roll, Reveal, Lines } from '../../components/room/fx';
 import Blueprint from '../../components/room/Blueprint';
 import CaseStory from '../../components/room/CaseStory';
@@ -98,6 +98,7 @@ function CaseTopBar({ index, onOpenResume }) {
         <button type="button" className="rr-pill rr-resume" onClick={onOpenResume}>
           <ResumeLabel />
         </button>
+        <SoundToggle />
       </div>
     </header>
   );
