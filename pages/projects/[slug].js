@@ -12,6 +12,7 @@ import { useFeedback, StatusLabel, ResumeLabel, Arrow, SoundToggle } from '../..
 import { Scramble, Roll, Reveal, Lines } from '../../components/room/fx';
 import Blueprint from '../../components/room/Blueprint';
 import CaseStory from '../../components/room/CaseStory';
+import Logo from '../../components/room/Logo';
 import SocialMeta from '../../components/SocialMeta';
 import { PERSON, abs } from '../../lib/site';
 
@@ -66,7 +67,7 @@ function CaseTopBar({ index, onOpenResume }) {
   return (
     <header className="rr-top">
       <Link href="/" className="rr-pill rr-brand">
-        <span className="rr-brand-mark" aria-hidden="true">[ct]</span>
+        <Logo />
         <span>Chirag Tank</span>
       </Link>
 

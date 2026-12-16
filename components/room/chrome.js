@@ -4,6 +4,7 @@ import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
 import { paletteOf, INK, WHITE } from '../../lib/palette';
 import { StickerSheet } from './StickerName';
+import Logo from './Logo';
 import { StatusLabel, ResumeLabel, SoundToggle } from './feedback';
 
 export const FOLIOS = 180;
@@ -302,7 +303,7 @@ export function TopBar({ onOpenResume }) {
   return (
     <header className="rr-top">
       <a href={pathOf('intro')} className="rr-pill rr-brand" onClick={(e) => go(e, 'intro')}>
-        <span className="rr-brand-mark" aria-hidden="true">[ct]</span>
+        <Logo />
         <span>Chirag Tank</span>
       </a>
 

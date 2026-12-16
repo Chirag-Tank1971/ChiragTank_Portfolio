@@ -1,4 +1,4 @@
-import 'lenis/dist/lenis.css';
+﻿import 'lenis/dist/lenis.css';
 import '../styles/globals.css';
 import '../styles/room.css';
 import '../styles/reactbits.css';
@@ -24,11 +24,11 @@ export default function App({ Component, pageProps }) {
           name="google-site-verification"
           content={process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '4ixGZf5Qdq1X0cx7FU1VPvHaLb5UavRDPpSUJgPLAkA'}
         />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=3" />
-        <link rel="shortcut icon" href="/favicon.ico?v=3" />
-        <link rel="icon" type="image/png" sizes="512x512" href="/assets/Fevicon.png?v=3" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=4" />
+        <link rel="shortcut icon" href="/favicon.ico?v=4" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/assets/Fevicon.png?v=4" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </Head>
