@@ -7,7 +7,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { roomStore, skillLabels, labBoxes } from '../../lib/roomStore';
 import { LAB_REGIONS, LAB_FONTS } from '../../lib/lab';
-import { NAME_GLYPHS, NAME_WIDTH } from '../../lib/nameGlyphs';
+import { NAME_GLYPHS, NAME_WIDTH, NAME_CAP } from '../../lib/nameGlyphs';
 import { DEFAULT_PALETTE, paletteOf } from '../../lib/palette';
 import {
   portraitShape,
@@ -179,6 +179,7 @@ const vertex = /* glsl */ `
   uniform float uTime;
   uniform float uSize;
   uniform float uPixelRatio;
+  uniform float uViewScale; // viewport height / 900: dots grow with the figure
   uniform float uScanY;
   uniform float uScanOn;
   varying float vScan;
@@ -207,8 +208,10 @@ const vertex = /* glsl */ `
       sin(aRand.x * 40.0 + uTime)
     ) * t * 0.55;
 
-    // Idle breathing.
-    p += vec3(sin(uTime * 0.7 + aRand.z * 12.0), cos(uTime * 0.6 + aRand.y * 12.0), 0.0) * 0.008;
+    // Idle breathing (barely any for the photo: its halftone grid must stay
+    // even, or gaps open between the dots).
+    float still = 1.0 - 0.85 * clamp(mix(aColA.a, aColB.a, m) - 1.0, 0.0, 1.0);
+    p += vec3(sin(uTime * 0.7 + aRand.z * 12.0), cos(uTime * 0.6 + aRand.y * 12.0), 0.0) * 0.008 * still;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
 
@@ -255,9 +258,15 @@ const vertex = /* glsl */ `
     vec4 col = mix(aColA, aColB, m);
     vColor = col.rgb;
     vColorAmt = col.a;
-    float size = uSize * (0.55 + aRand.y * 0.6) * (0.6 + shade * 0.55) * (1.0 + vScan * 1.4) * (1.0 + vGlow * 0.9);
-    gl_PointSize = size * uPixelRatio * (7.0 / -mv.z);
+    // True-colour figures (the photo) are a halftone: opaque dots on a regular
+    // grid, no random size, darker areas slightly bigger (shade).
+    float trueAmt = clamp(col.a - 1.0, 0.0, 1.0);
+    float jitter = mix(0.55 + aRand.y * 0.6, 0.85, trueAmt);
+    float size = uSize * jitter * (0.6 + shade * 0.55) * (1.0 + vScan * 1.4) * (1.0 + vGlow * 0.9);
+    size *= 1.0 + trueAmt * 1.2;
+    gl_PointSize = size * uPixelRatio * uViewScale * (7.0 / -mv.z);
     vAlpha = min(1.0, (0.6 + aRand.z * 0.4) * (0.15 + shade * 0.85) + vGlow * 0.4);
+    vAlpha = mix(vAlpha, 1.0, trueAmt * 0.85);
   }
 `;
 
@@ -274,14 +283,19 @@ const fragment = /* glsl */ `
     vec2 c = gl_PointCoord - 0.5;
     float r = length(c);
     if (r > 0.5) discard;
-    float a = smoothstep(0.5, 0.2, r) * vAlpha;
+    // Soft-edged ink dots; the photo's dots are crisper so they tile into a
+    // clear image instead of a haze.
+    float edge = mix(0.2, 0.42, clamp(vColorAmt - 1.0, 0.0, 1.0));
+    float a = smoothstep(0.5, edge, r) * vAlpha;
     // Two-colour print: about one dot in six is in the accent.
     vec3 base = mix(uColor, uAccent, step(0.84, vPick));
-    // Photo shapes (the portrait) print as a duotone: shadows in the accent,
-    // highlights in the main colour, so the face keeps its detail.
+    // Shapes with per-dot colour. vColorAmt 0..1 blends in a duotone (dark
+    // pixels in the accent, light ones in the main colour: the marked lab
+    // figures); 1..2 blends on to the colours themselves (the portrait photo).
     float lum = dot(vColor, vec3(0.299, 0.587, 0.114));
     vec3 duo = mix(uAccent, uColor, smoothstep(0.55, 0.92, lum));
-    base = mix(base, duo, vColorAmt);
+    base = mix(base, duo, min(vColorAmt, 1.0));
+    base = mix(base, vColor, clamp(vColorAmt - 1.0, 0.0, 1.0));
     // Touched dots and the scan beam turn to the accent.
     base = mix(base, uAccent, vGlow * 0.75);
     gl_FragColor = vec4(mix(base, uAccent, vScan), a);
@@ -356,10 +370,11 @@ function useShapeCache(N) {
    -------------------------------------------------------------------------- */
 const NAME_SCALE = 2.9 / NAME_WIDTH; // the word spans ~2.9 units at scale 1
 
+// Each letter is its own mesh, centred on its own middle so it can lift,
+// turn and flip in place. x is the letter's centre along the word.
 function useNameMark() {
   return useMemo(() => {
-    const shapes = [];
-    for (const ops of NAME_GLYPHS) {
+    const letters = NAME_GLYPHS.map((ops) => {
       const sp = new THREE.ShapePath();
       for (const o of ops) {
         if (o[0] === 'M') sp.moveTo(o[1], o[2]);
@@ -367,25 +382,35 @@ function useNameMark() {
         else if (o[0] === 'Q') sp.quadraticCurveTo(o[1], o[2], o[3], o[4]);
         else if (o[0] === 'C') sp.bezierCurveTo(o[1], o[2], o[3], o[4], o[5], o[6]);
       }
-      shapes.push(...sp.toShapes(true));
-    }
-    const geometry = new THREE.ExtrudeGeometry(shapes, {
-      depth: 0.22,
-      curveSegments: 6,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.014,
-      bevelSegments: 3,
+      const geometry = new THREE.ExtrudeGeometry(sp.toShapes(true), {
+        depth: 0.22,
+        curveSegments: 6,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.014,
+        bevelSegments: 3,
+      });
+      geometry.computeBoundingBox();
+      const bb = geometry.boundingBox;
+      const cx = (bb.min.x + bb.max.x) / 2;
+      geometry.translate(-cx, -NAME_CAP / 2, -0.11);
+      // [front and back faces, extruded sides]
+      const materials = [
+        new THREE.MeshStandardMaterial({ color: START.dot.clone(), roughness: 0.42, metalness: 0.15, transparent: true, opacity: 0 }),
+        new THREE.MeshStandardMaterial({ color: START.a.clone(), roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0 }),
+      ];
+      return { geometry, materials, x: cx - NAME_WIDTH / 2, halfW: (bb.max.x - bb.min.x) / 2 };
     });
-    geometry.translate(-NAME_WIDTH / 2, 0, -0.11);
-    // [front and back faces, extruded sides]
-    const materials = [
-      new THREE.MeshStandardMaterial({ color: '#efe8d8', roughness: 0.42, metalness: 0.15, transparent: true, opacity: 0 }),
-      new THREE.MeshStandardMaterial({ color: START.a.clone(), roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0 }),
-    ];
-    return { geometry, materials };
+    return { letters };
   }, []);
 }
+
+// Per-letter motion state: hover lift, hop spring, flip angle, turn.
+function makeLetterState(n) {
+  return Array.from({ length: n }, () => ({ lift: 0, y: 0, vy: 0, flip: 0, flipTo: 0, turn: 0, hopAt: [] }));
+}
+const _c = new THREE.Color();
+const _v = new THREE.Vector3();
 
 function Particles({ N, reduced, pointer }) {
   const group = useRef();
@@ -424,6 +449,7 @@ function Particles({ N, reduced, pointer }) {
         uTime: { value: 0 },
         uSize: { value: 2.2 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 1.75) },
+        uViewScale: { value: 1 },
         uScanY: { value: 0 },
         uScanOn: { value: reduced ? 0 : 1 },
         uColor: { value: START.dot.clone() },
@@ -452,9 +478,14 @@ function Particles({ N, reduced, pointer }) {
   }, [geometry, material]);
 
   useEffect(() => () => {
-    nameMark.geometry.dispose();
-    nameMark.materials.forEach((m) => m.dispose());
+    nameMark.letters.forEach((l) => {
+      l.geometry.dispose();
+      l.materials.forEach((m) => m.dispose());
+    });
   }, [nameMark]);
+  const letterRefs = useRef([]);
+  const letterState = useMemo(() => makeLetterState(nameMark.letters.length), [nameMark]);
+  const lastTap = useRef(0);
 
   useFrame((state, dt) => {
     const st = roomStore.get();
@@ -486,13 +517,15 @@ function Particles({ N, reduced, pointer }) {
         to.set(pts);
         const next = pts.shade;
         const nextCol = pts.color;
+        // Colour weight: 1 = duotone in the section's inks, 2 = true colour.
+        const colAmt = pts.trueColor ? 2 : 1;
         for (let i = 0; i < N; i++) {
           shade[i * 2 + 1] = next ? next[i] : 1;
           if (nextCol) {
             colB[i * 4] = nextCol[i * 3];
             colB[i * 4 + 1] = nextCol[i * 3 + 1];
             colB[i * 4 + 2] = nextCol[i * 3 + 2];
-            colB[i * 4 + 3] = 1;
+            colB[i * 4 + 3] = colAmt;
           } else {
             // Keep the old rgb so the colour fades out rather than snapping.
             colB[i * 4] = colA[i * 4];
@@ -590,6 +623,9 @@ function Particles({ N, reduced, pointer }) {
     const pt = pointer.current;
     const interactive = !reduced;
     u.uAspect.value = size.width / size.height;
+    // Figures scale with the viewport height, so the dots must too, or a big
+    // screen shows the same dots spread further apart.
+    u.uViewScale.value = Math.min(1.8, Math.max(0.6, size.height / 900));
     const km = 1 - Math.pow(0.0005, delta); // quick follow, slight trail
     u.uMouse.value.x += (pt.nx - u.uMouse.value.x) * km;
     u.uMouse.value.y += (pt.ny - u.uMouse.value.y) * km;
@@ -614,7 +650,7 @@ function Particles({ N, reduced, pointer }) {
     const qx = (pt.nx - tmp.x) / ex;
     const qy = (pt.ny - tmp.y) / ey;
     const over = interactive && pt.inside && !st.dialogOpen && want !== 'scatter' && qx * qx + qy * qy < 1;
-    if (over !== st.dotsHover) roomStore.set({ dotsHover: over });
+    let nameHot = false;
 
     if (pedestal.current) {
       pedestal.current.position.set(sm.x, sm.y - 1.62 * sm.s, camera.position.z - 7);
@@ -638,12 +674,72 @@ function Particles({ N, reduced, pointer }) {
         nm.position.set(sm.x, sm.y - 1.4 * sm.s + bob + (1 - f) * -0.25, camera.position.z - 7 + 0.95 * sm.s);
         nm.scale.setScalar(NAME_SCALE * sm.s);
         nm.rotation.set(sm.rotX * 0.5 - 0.06, sm.rotY * 0.7, 0);
-        nameMark.materials.forEach((m) => {
-          m.opacity = f;
+        nm.updateMatrixWorld(true);
+
+        // Where the pointer is relative to each letter, in em (y up).
+        const live = interactive && pt.inside && !st.dialogOpen && f > 0.5;
+        const hits = [];
+        nameMark.letters.forEach((l, li) => {
+          tmp.set(l.x, NAME_CAP / 2, 0).applyMatrix4(nm.matrixWorld).project(camera);
+          _v.set(l.x + 1, NAME_CAP / 2, 0).applyMatrix4(nm.matrixWorld).project(camera);
+          const pxPerEm = Math.max(1, Math.hypot((_v.x - tmp.x) * size.width, (_v.y - tmp.y) * size.height) / 2);
+          const toEm = (nx, ny) => [((nx - tmp.x) * size.width) / 2 / pxPerEm, ((ny - tmp.y) * size.height) / 2 / pxPerEm];
+          const [dx, dy] = toEm(pt.nx, pt.ny);
+          hits[li] = { dx, dy, toEm, inside: live && Math.abs(dx) < l.halfW + 0.05 && Math.abs(dy) < NAME_CAP / 2 + 0.08 };
         });
-        nameMark.materials[1].color.lerp(tone.a, k);
+        nameHot = hits.some((h) => h.inside);
+
+        // A click on a letter flips it, and a hop runs out along the word.
+        const now2 = performance.now();
+        pt.ripples.forEach((rp) => {
+          if (!rp || rp.t <= lastTap.current) return;
+          lastTap.current = rp.t;
+          if (!live) return;
+          const hit = hits.findIndex((h, li) => {
+            const [dx, dy] = h.toEm(rp.x, rp.y);
+            return Math.abs(dx) < nameMark.letters[li].halfW + 0.05 && Math.abs(dy) < NAME_CAP / 2 + 0.08;
+          });
+          if (hit < 0) return;
+          letterState[hit].flipTo += Math.PI * 2;
+          letterState.forEach((s, j) => {
+            const d = Math.abs(j - hit);
+            s.hopAt.push([now2 + d * 70, 3.4 * Math.exp(-d * 0.45)]);
+          });
+        });
+
+        const kl = 1 - Math.pow(0.0008, delta);
+        const kf = 1 - Math.pow(0.015, delta); // a flip takes ~0.8s
+        nameMark.letters.forEach((l, li) => {
+          const s = letterState[li];
+          const h = hits[li];
+          const near = live && Math.abs(h.dy) < 1.2 ? Math.max(0, 1 - Math.abs(h.dx) / 1.4) : 0;
+          const goal = h.inside ? 1 : near * near * 0.45;
+          s.lift += (goal - s.lift) * kl;
+          s.turn += ((h.inside ? Math.max(-1, Math.min(1, h.dx / l.halfW)) * 0.35 : 0) - s.turn) * kl;
+          s.hopAt = s.hopAt.filter(([at, amp]) => {
+            if (at > now2) return true;
+            s.vy += amp;
+            return false;
+          });
+          s.vy += (-60 * s.y - 9 * s.vy) * delta;
+          s.y += s.vy * delta;
+          s.flip += (s.flipTo - s.flip) * kf;
+
+          const mesh = letterRefs.current[li];
+          if (!mesh) return;
+          mesh.position.set(l.x, NAME_CAP / 2 + s.lift * 0.26 + s.y, s.lift * 0.4);
+          mesh.rotation.set(s.flip - s.lift * 0.32, s.turn, 0);
+          mesh.scale.setScalar(1 + s.lift * 0.18);
+          // Hovered letters swap inks: accent face, ink sides.
+          const [face, side] = l.materials;
+          face.opacity = f;
+          side.opacity = f;
+          face.color.lerp(_c.copy(tone.dot).lerp(tone.a, s.lift), kl);
+          side.color.lerp(_c.copy(tone.a).lerp(tone.dot, s.lift * 0.85), kl);
+        });
       }
     }
+    if ((over || nameHot) !== st.dotsHover) roomStore.set({ dotsHover: over || nameHot });
 
     // ---- document lab: pin the detection boxes onto the page's regions ----
     if (labBoxes.size) {
@@ -702,7 +798,17 @@ function Particles({ N, reduced, pointer }) {
     <>
       <points ref={group} geometry={geometry} material={material} frustumCulled={false} />
       <group ref={nameRef} visible={false}>
-        <mesh geometry={nameMark.geometry} material={nameMark.materials} />
+        {nameMark.letters.map((l, li) => (
+          <mesh
+            key={li}
+            ref={(m) => {
+              letterRefs.current[li] = m;
+            }}
+            position={[l.x, NAME_CAP / 2, 0]}
+            geometry={l.geometry}
+            material={l.materials}
+          />
+        ))}
       </group>
       <group ref={pedestal}>
         {[1.95, 1.5, 1.0].map((r, idx) => (
@@ -808,7 +914,7 @@ export default function Stage() {
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     []
   );
-  const N = useMemo(() => (typeof window !== 'undefined' && window.innerWidth < 760 ? 12000 : 30000), []);
+  const N = useMemo(() => (typeof window !== 'undefined' && window.innerWidth < 760 ? 14000 : 40000), []);
 
   useEffect(() => {
     const p = pointer.current;
@@ -877,7 +983,7 @@ export default function Stage() {
       >
         <ambientLight intensity={0.7} />
         <directionalLight position={[-3, 4, 6]} intensity={2.2} />
-        <directionalLight position={[4, -1, 3]} intensity={0.4} color="#ffd8c8" />
+        <directionalLight position={[4, -1, 3]} intensity={0.4} color="#ffffff" />
         <Rig reduced={reduced} />
         <Corridor />
         <Particles N={N} reduced={reduced} pointer={pointer} />

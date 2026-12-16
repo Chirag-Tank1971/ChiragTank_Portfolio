@@ -3,37 +3,44 @@
    study pages keep using globals.css untouched.
    ========================================================================== */
 
-/* The three colours (lib/palette.js): ink, aged paper, seal red. Sections
-   pick a tone; usePalette() writes its colours into --accent / --bg.
-   Registering them as colours lets the browser fade between sections. */
+/* White paper and Risograph inks (lib/palette.js). Sections pick a tone;
+   usePalette() writes its colours into --bg, --accent, --accent-text and
+   --on-accent. Registering them as colours lets the browser fade between
+   sections instead of jumping. */
 @property --accent {
   syntax: '<color>';
   inherits: true;
-  initial-value: #d8401f;
+  initial-value: #f15060;
+}
+@property --accent-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c8303f;
 }
 @property --bg {
   syntax: '<color>';
   inherits: true;
-  initial-value: #15130f;
+  initial-value: #ffffff;
 }
 
 body:has(.rr) {
-  background: #15130f;
+  background: #ffffff;
   transition: background-color 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .rr {
-  --bg: #15130f;
-  --fg: #efe8d8;
-  --fg-soft: rgba(239, 232, 216, 0.74);
-  --fg-dim: rgba(239, 232, 216, 0.46);
-  --fg-faint: rgba(239, 232, 216, 0.42);
-  --line: rgba(239, 232, 216, 0.15);
-  --surface: rgba(28, 25, 20, 0.7);
-  --surface-solid: rgba(24, 22, 17, 0.94);
-  --accent: #d8401f;
-  --on-accent: #efe8d8;
-  --accent-ink: #15130f;
+  --bg: #ffffff;
+  --fg: #1d1d1b;
+  --fg-soft: rgba(29, 29, 27, 0.76);
+  --fg-dim: rgba(29, 29, 27, 0.5);
+  --fg-faint: rgba(29, 29, 27, 0.55);
+  --line: rgba(29, 29, 27, 0.13);
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-solid: rgba(255, 255, 255, 0.97);
+  --accent: #f15060;
+  --accent-text: #c8303f;
+  --on-accent: #1d1d1b;
+  --accent-ink: #1d1d1b;
   --sans: 'Archivo', 'Hanken Grotesk', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --script: 'Noto Serif Devanagari', serif;
@@ -47,32 +54,19 @@ body:has(.rr) {
   font-size: 16px;
   line-height: 1.6;
   transition: color var(--tone-time) var(--ease), --accent var(--tone-time) var(--ease),
-    --bg var(--tone-time) var(--ease);
+    --accent-text var(--tone-time) var(--ease), --bg var(--tone-time) var(--ease);
 }
 
-.rr[data-tone='paper'] {
-  --bg: #efe8d8;
-  --fg: #15130f;
-  --fg-soft: rgba(21, 19, 15, 0.76);
-  --fg-dim: rgba(21, 19, 15, 0.46);
-  --fg-faint: rgba(21, 19, 15, 0.52);
-  --line: rgba(21, 19, 15, 0.16);
-  --surface: rgba(245, 240, 229, 0.72);
-  --surface-solid: rgba(245, 240, 229, 0.95);
-  --on-accent: #efe8d8;
-}
-
-/* Seal red: solid red blocks with ink type (Contact, the next case file). */
+/* Stamp: a solid block of blue ink with white type (Contact, the next case
+   file). Its accent is sunflower. */
 .rr[data-tone='stamp'] {
-  --bg: #d8401f;
-  --fg: #15130f;
-  --fg-soft: rgba(21, 19, 15, 0.8);
-  --fg-dim: rgba(21, 19, 15, 0.6);
-  --fg-faint: rgba(21, 19, 15, 0.62);
-  --line: rgba(21, 19, 15, 0.24);
-  --surface: rgba(21, 19, 15, 0.08);
-  --surface-solid: rgba(216, 64, 31, 0.96);
-  --on-accent: #efe8d8;
+  --fg: #ffffff;
+  --fg-soft: rgba(255, 255, 255, 0.84);
+  --fg-dim: rgba(255, 255, 255, 0.68);
+  --fg-faint: rgba(255, 255, 255, 0.68);
+  --line: rgba(255, 255, 255, 0.26);
+  --surface: rgba(255, 255, 255, 0.1);
+  --surface-solid: rgba(50, 85, 164, 0.96);
 }
 
 .rr ::selection {
@@ -144,7 +138,7 @@ body:has(.rr) {
   font-family: var(--script);
   font-size: clamp(24px, 2.2vw, 34px);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   margin: 14px 0 22px;
 }
 .rr-lede {
@@ -270,10 +264,29 @@ body:has(.rr) {
   z-index: 80;
   display: grid;
   place-items: center;
-  background: #15130f;
-  color: #efe8d8;
+  background: #ffffff;
+  color: #1d1d1b;
+}
+.rr-pre-sheet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rr-pre-stk {
+  position: absolute;
+  width: clamp(64px, 9vw, 130px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.rr-pre-stk svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgba(29, 29, 27, 0.18));
 }
 .rr-pre-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -282,7 +295,7 @@ body:has(.rr) {
 .rr-pre-script {
   font-family: var(--script);
   font-size: 30px;
-  color: #d8401f;
+  color: #c8303f;
 }
 .rr-pre-count {
   font: 700 clamp(88px, 15vw, 210px) / 0.9 var(--sans);
@@ -294,7 +307,7 @@ body:has(.rr) {
   font: 12px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: rgba(239, 232, 216, 0.6);
+  color: rgba(29, 29, 27, 0.6);
 }
 
 /* ---------- top bar ---------- */
@@ -314,7 +327,7 @@ body:has(.rr) {
 }
 .rr-brand-mark {
   font-family: var(--mono);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13px;
 }
 .rr-nav {
@@ -446,7 +459,7 @@ body:has(.rr) {
   color: var(--fg-soft);
 }
 .rr-rail-sep {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- chapter rail ---------- */
@@ -774,7 +787,7 @@ body:has(.rr) {
   content: '—';
   position: absolute;
   left: 0;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-next {
   position: absolute;
@@ -905,7 +918,7 @@ body:has(.rr) {
   overflow-wrap: anywhere;
 }
 .rr-at {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-links {
   display: flex;
@@ -928,32 +941,33 @@ body:has(.rr) {
 /* On the red Contact section the form is a paper sheet: ink type, cream
    fields, a seal-red send button. */
 .rr-form-block {
-  --fg: #15130f;
-  --fg-soft: rgba(21, 19, 15, 0.74);
-  --fg-dim: rgba(21, 19, 15, 0.5);
-  --fg-faint: rgba(21, 19, 15, 0.6);
-  --line: rgba(21, 19, 15, 0.18);
-  --accent: #c23519;
-  --on-accent: #efe8d8;
+  --fg: #1d1d1b;
+  --fg-soft: rgba(29, 29, 27, 0.74);
+  --fg-dim: rgba(29, 29, 27, 0.5);
+  --fg-faint: rgba(29, 29, 27, 0.6);
+  --line: rgba(29, 29, 27, 0.16);
+  --accent: #3255a4;
+  --accent-text: #3255a4;
+  --on-accent: #ffffff;
   color: var(--fg);
-  background: #efe8d8;
+  background: #ffffff;
   border-color: transparent;
-  box-shadow: 0 30px 60px -30px rgba(21, 19, 15, 0.45);
+  box-shadow: 0 30px 60px -30px rgba(29, 29, 27, 0.45);
   backdrop-filter: none;
 }
 .rr-form-block .rr-field input,
 .rr-form-block .rr-field textarea {
-  background: #f8f4ea;
-  border-color: rgba(21, 19, 15, 0.22);
+  background: #f6f6f3;
+  border-color: rgba(29, 29, 27, 0.22);
 }
 .rr-form-block .rr-field input::placeholder,
 .rr-form-block .rr-field textarea::placeholder {
-  color: rgba(21, 19, 15, 0.4);
+  color: rgba(29, 29, 27, 0.4);
 }
 .rr-form-block .rr-field input:focus,
 .rr-form-block .rr-field textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(194, 53, 25, 0.14);
+  box-shadow: 0 0 0 3px rgba(50, 85, 164, 0.16);
 }
 .rr-form-block .rr-h3 {
   margin-bottom: 12px;
@@ -980,7 +994,7 @@ body:has(.rr) {
   padding: 13px 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(29, 29, 27, 0.025);
   color: var(--fg);
   font: 16px/1.5 var(--sans);
   resize: vertical;
@@ -997,7 +1011,7 @@ body:has(.rr) {
 .rr-error {
   font-style: normal;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-honey {
   display: none;
@@ -1129,7 +1143,7 @@ body:has(.rr) {
   aspect-ratio: 2.2 / 1;
   border-radius: 18px;
   margin: 0;
-  background: #15130f;
+  background: #f3f2ee;
 }
 /* Show the whole screenshot. */
 .rr-case-screen img {
@@ -1176,7 +1190,7 @@ body:has(.rr) {
   gap: 14px;
 }
 .rr-case-links a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-case-built {
   margin: 26px 0 10px;
@@ -1204,7 +1218,7 @@ body:has(.rr) {
 }
 .rr-case-sec {
   padding-top: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* 4. next case */
@@ -1237,7 +1251,7 @@ body:has(.rr) {
 }
 .rr-case-next-arrow {
   font-size: clamp(40px, 5vw, 84px);
-  color: var(--accent);
+  color: var(--accent-text);
   transition: transform 0.5s var(--ease);
 }
 .rr-case-next-link:hover .rr-case-next-arrow {
@@ -1452,13 +1466,14 @@ body:has(.rr) {
    It renders outside .rr, so it carries its own copy of the ink tokens.
    ========================================================================== */
 .rr-cv {
-  --bg: #15130f;
-  --fg: #efe8d8;
-  --fg-soft: rgba(239, 232, 216, 0.72);
-  --fg-dim: rgba(239, 232, 216, 0.46);
-  --line: rgba(239, 232, 216, 0.14);
-  --accent: #d8401f;
-  --on-accent: #efe8d8;
+  --bg: #ffffff;
+  --fg: #1d1d1b;
+  --fg-soft: rgba(29, 29, 27, 0.74);
+  --fg-dim: rgba(29, 29, 27, 0.5);
+  --line: rgba(29, 29, 27, 0.13);
+  --accent: #f15060;
+  --accent-text: #c8303f;
+  --on-accent: #1d1d1b;
   --sans: 'Archivo', 'Hanken Grotesk', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -1471,7 +1486,7 @@ body:has(.rr) {
   align-items: center;
   justify-content: center;
   padding: clamp(12px, 3vh, 40px) clamp(12px, 3vw, 40px);
-  background: rgba(5, 6, 8, 0.72);
+  background: rgba(29, 29, 27, 0.42);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: var(--fg);
@@ -1481,7 +1496,7 @@ body:has(.rr) {
 }
 .rr-cv ::selection {
   background: var(--accent);
-  color: #15130f;
+  color: var(--on-accent);
 }
 .rr-cv-sheet {
   position: relative;
@@ -1493,11 +1508,11 @@ body:has(.rr) {
   --cv-pad: clamp(22px, 4.4vw, 64px);
   padding: 0 var(--cv-pad);
   border-radius: 26px;
-  background: #1c1914;
+  background: #ffffff;
   border: 1px solid var(--line);
-  box-shadow: 0 60px 140px -50px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 60px 140px -50px rgba(29, 29, 27, 0.35);
   scrollbar-width: thin;
-  scrollbar-color: rgba(239, 232, 216, 0.22) transparent;
+  scrollbar-color: rgba(29, 29, 27, 0.22) transparent;
 }
 .rr-cv a:not(.rr-btn) {
   color: inherit;
@@ -1519,7 +1534,7 @@ body:has(.rr) {
   gap: 16px;
   margin: 0 calc(-1 * var(--cv-pad));
   padding: 18px var(--cv-pad) 22px;
-  background: linear-gradient(to bottom, #1c1914 72%, rgba(28, 25, 20, 0));
+  background: linear-gradient(to bottom, #ffffff 72%, rgba(255, 255, 255, 0));
 }
 .rr-cv-bar-label {
   font: 500 12.5px/1.4 var(--mono);
@@ -1535,7 +1550,7 @@ body:has(.rr) {
   height: 42px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #1c1914;
+  background: #ffffff;
   color: var(--fg);
   cursor: pointer;
   transition: border-color 0.3s, transform 0.4s var(--ease);
@@ -1551,7 +1566,7 @@ body:has(.rr) {
   border-bottom: 1px solid var(--line);
 }
 .rr-cv-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-cv-name {
   font: 700 clamp(44px, 7vw, 92px) / 0.92 var(--sans);
@@ -1607,7 +1622,7 @@ body:has(.rr) {
   top: 90px;
 }
 .rr-cv-num {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-cv-text {
   font-size: 17px;
@@ -1662,7 +1677,7 @@ body:has(.rr) {
 .rr-cv-when {
   font: 400 12px/1.6 var(--mono);
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 .rr-cv-where {
@@ -1687,7 +1702,7 @@ body:has(.rr) {
   font: 500 13px/1.6 var(--mono);
 }
 .rr-cv-links a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-cv-links a:hover {
   text-decoration: underline;
@@ -1724,7 +1739,7 @@ body:has(.rr) {
   gap: 10px;
   margin: 0 calc(-1 * var(--cv-pad));
   padding: 18px var(--cv-pad);
-  background: linear-gradient(to top, #1c1914 70%, rgba(28, 25, 20, 0));
+  background: linear-gradient(to top, #ffffff 70%, rgba(255, 255, 255, 0));
 }
 
 @media (max-width: 760px) {
@@ -1849,7 +1864,7 @@ body:has(.rr) {
   color: var(--fg-soft);
 }
 .rr-lab-steps button.is-active {
-  color: var(--accent-ink, #15130f);
+  color: var(--accent-ink, #1d1d1b);
   background: var(--fg);
   border-color: var(--fg);
 }
@@ -1923,10 +1938,10 @@ body:has(.rr) {
   color: var(--fg);
 }
 .rr-lab-read li.is-now .rr-faint {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rr-lab-id {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 /* Project-lab logs: a wider tag column (api, redis, dispatch, ...). */
 .rr-lab-log li {
@@ -1960,11 +1975,11 @@ body:has(.rr) {
   color: var(--fg-soft);
 }
 .rr-lab-str {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: 'Noto Serif Devanagari', 'Noto Naskh Arabic', var(--mono);
 }
 .rr-lab-num {
-  color: #efe8d8;
+  color: var(--fg);
 }
 @keyframes rr-lab-in {
   from {
@@ -2001,16 +2016,16 @@ body:has(.rr) {
 .rr-lab-box-seal,
 .rr-lab-box-signature {
   border-style: dashed;
-  border-color: #efe8d8;
-  background: rgba(239, 232, 216, 0.05);
+  border-color: var(--fg);
+  background: rgba(29, 29, 27, 0.04);
 }
 .rr-lab-box.is-reading {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .rr-lab-box.is-read {
-  border-color: rgba(239, 232, 216, 0.55);
-  background: rgba(239, 232, 216, 0.05);
+  border-color: rgba(29, 29, 27, 0.5);
+  background: rgba(29, 29, 27, 0.04);
 }
 .rr-lab-tag {
   position: absolute;
@@ -2021,7 +2036,7 @@ body:has(.rr) {
   padding: 2px 6px;
   border-radius: 3px;
   background: var(--accent);
-  color: #15130f;
+  color: var(--on-accent);
   font: 600 9.5px/1.3 var(--mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2029,7 +2044,8 @@ body:has(.rr) {
 }
 .rr-lab-box-seal .rr-lab-tag,
 .rr-lab-box-signature .rr-lab-tag {
-  background: #efe8d8;
+  background: var(--fg);
+  color: var(--bg);
 }
 /* regions on the right of the page label to the right */
 .rr-lab-box-seal .rr-lab-tag,
@@ -2041,7 +2057,8 @@ body:has(.rr) {
   margin-left: 8px;
 }
 .rr-lab-box.is-read .rr-lab-tag {
-  background: rgba(239, 232, 216, 0.85);
+  background: rgba(29, 29, 27, 0.85);
+  color: #ffffff;
 }
 
 @media (max-width: 760px) {
@@ -2171,7 +2188,7 @@ body:has(.rr) {
   transform: translate(-50%, -50%);
   padding: 2px 8px;
   border-radius: 999px;
-  background: #1c1914;
+  background: #ffffff;
   border: 1px solid var(--line);
   font: 400 10.5px/1.4 var(--mono);
   letter-spacing: 0.03em;
@@ -2192,7 +2209,7 @@ body:has(.rr) {
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #211e18;
+  background: #ffffff;
   transition: border-color 0.3s, transform 0.4s var(--ease);
 }
 .rr-bp-node:hover {
@@ -2214,7 +2231,7 @@ body:has(.rr) {
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font: 500 10.5px/1.5 var(--mono);
   letter-spacing: 0.03em;
 }
@@ -2251,7 +2268,7 @@ body:has(.rr) {
   border-top: 0;
 }
 .rr-case-fix .rr-case-sec {
-  color: var(--accent);
+  color: var(--accent-text);
   padding-top: 2px;
 }
 .rr-case-fix-label {
@@ -2324,15 +2341,12 @@ body:has(.rr) {
   color: var(--on-accent);
 }
 .rr-kicker {
-  color: var(--accent);
+  color: var(--accent-text);
 }
-/* The second line of a heading is set in red (cream on the red sections). */
+/* The second line of a heading is set in the section's ink. */
 .rr-lines .rr-dim,
 .rr-approach-line.rr-dim {
-  color: var(--accent);
-}
-.rr[data-tone='stamp'] .rr-lines .rr-dim {
-  color: var(--on-accent);
+  color: var(--accent-text);
 }
 .rr-chapters-dot {
   background: var(--accent);
@@ -2342,4 +2356,107 @@ body:has(.rr) {
 }
 .rr-cv .rr-btn:not(.rr-btn-ghost) {
   color: var(--on-accent);
+}
+
+/* ==========================================================================
+   Sticker name (components/room/StickerName.js): the letters of the name
+   peel into stickers on hover, each with a small caption.
+   ========================================================================== */
+.rr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* The headline's first line rises from a clipping mask; once it is up, let
+   stickers spill over it and sit above the lines below. */
+.rr-h1-stickers.is-in .rr-line-mask:first-child {
+  position: relative;
+  z-index: 3;
+  animation: rr-unclip 0s linear 1.2s forwards;
+}
+@keyframes rr-unclip {
+  to {
+    overflow: visible;
+  }
+}
+.rr-stk-name {
+  white-space: nowrap;
+}
+.rr-stk-l {
+  position: relative;
+  display: inline-block;
+  cursor: default;
+}
+.rr-stk-ch {
+  display: inline-block;
+  transition: opacity 0.2s, transform 0.35s var(--ease);
+}
+.rr-stk-ch.is-off {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.rr-stk {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  margin: -0.58em 0 0 -0.55em;
+  z-index: 5;
+  pointer-events: none;
+}
+.rr-stk svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0.05em 0.07em rgba(29, 29, 27, 0.22));
+}
+.rr-stk-defs {
+  position: absolute;
+}
+.rr-stk-cap {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 0.12em);
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.15s ease;
+}
+.rr-stk.is-last {
+  z-index: 6;
+}
+.rr-stk-cap.is-on {
+  opacity: 1;
+  z-index: 2;
+}
+.rr-stk-hint {
+  margin-top: 10px;
+  font: 400 11px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+.rr-stk-hint-touch {
+  display: none;
+}
+@media (hover: none) {
+  .rr-stk-hint-hover {
+    display: none;
+  }
+  .rr-stk-hint-touch {
+    display: inline;
+  }
 }

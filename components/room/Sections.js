@@ -8,6 +8,7 @@ import { EMAIL, PHONE, SOCIALS, STATS, SKILLS, SKILL_BLURBS, JOURNEY, PROJECTS }
 import { Scramble, Roll, Reveal, Lines } from './fx';
 import { useRoom, scrollToId, scrollToChapter } from './chrome';
 import ContactForm from './ContactForm';
+import StickerName from './StickerName';
 
 const ease = [0.16, 1, 0.3, 1];
 const selChapter = (s) => s.chapter;
@@ -35,14 +36,22 @@ export function Intro({ onOpenResume }) {
       className="rr-section rr-intro"
       data-room
       data-scene="portrait"
-      data-tone="ink"
+      data-tone="red"
       data-zone="Front desk"
       data-section="intro"
     >
       <div className="rr-wrap rr-intro-grid">
         <div className="rr-intro-copy">
           <Scramble as="p" className="rr-kicker" text="Full-stack developer · OCR & vision-language models" />
-          <Lines as="h1" className="rr-h1" lines={['Chirag Tank —', 'teaching machines', 'to read old records.']} />
+          <Lines
+            as="h1"
+            className="rr-h1 rr-h1-stickers"
+            lines={[<span key="name"><StickerName /> —</span>, 'teaching machines', 'to read old records.']}
+          />
+          <p className="rr-stk-hint">
+            <span className="rr-stk-hint-hover">↑ Move over my name</span>
+            <span className="rr-stk-hint-touch">↑ Tap my name</span>
+          </p>
           <p className="rr-script" lang="hi">चिराग टंक</p>
           <Reveal delay={0.35}>
             <p className="rr-lede">
@@ -83,7 +92,7 @@ export function Approach() {
       className="rr-approach"
       data-room
       data-scene="scatter"
-      data-tone="ink"
+      data-tone="red"
       data-zone="Corridor"
       data-section="approach"
     >
@@ -103,7 +112,7 @@ export function About() {
       className="rr-section rr-about"
       data-room
       data-scene="about"
-      data-tone="paper"
+      data-tone="blue"
       data-zone="Reading room"
       data-section="about"
     >
@@ -161,7 +170,7 @@ export function Skills() {
       data-room
       data-chapters={SKILLS.length}
       data-prefix="s"
-      data-tone="paper"
+      data-tone="sun"
       data-zone="The index"
       data-section="skills"
     >
@@ -227,7 +236,7 @@ export function Journey() {
       data-room
       data-chapters={JOURNEY.length}
       data-prefix="j"
-      data-tone="paper"
+      data-tone="green"
       data-zone="The stacks"
       data-section="journey"
     >
@@ -433,7 +442,7 @@ export function Lab() {
       data-room
       data-chapters={lab.steps.length}
       data-prefix={lab.prefix}
-      data-tone="ink"
+      data-tone="sky"
       data-zone="The lab"
       data-section="lab"
     >
@@ -542,7 +551,7 @@ export function Work() {
       data-room
       data-chapters={PROJECTS.length}
       data-prefix="p"
-      data-tone="ink"
+      data-tone="red"
       data-zone="Projection room"
       data-section="work"
     >

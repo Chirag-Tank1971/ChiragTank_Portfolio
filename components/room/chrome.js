@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
-import { paletteOf, INK, PAPER, STAMP } from '../../lib/palette';
+import { paletteOf, INK, WHITE } from '../../lib/palette';
+import { StickerSheet } from './StickerName';
 
 export const FOLIOS = 180;
 
@@ -34,7 +35,7 @@ export function scrollToId(id) {
    Any element with data-room takes part:
      data-scene="portrait"           fixed shape
      data-chapters="5" data-prefix="j"   pinned chapters -> j0..j4
-     data-tone="ink|paper|stamp"  data-zone="Reading room"  data-section="about"
+     data-tone="red|blue|green|sun|sky|stamp"  data-zone="Reading room"  data-section="about"
    -------------------------------------------------------------------------- */
 // `key` re-runs the director when the page content changes without a scroll
 // (moving between case files keeps the same page component mounted).
@@ -67,7 +68,7 @@ export function useDirector(key) {
         shape,
         chapter,
         pinned,
-        tone: d.tone || 'ink',
+        tone: d.tone || 'red',
         zone: d.zone || '',
         section: d.section || '',
         progress: max > 0 ? Math.min(1, window.scrollY / max) : 0,
@@ -101,6 +102,8 @@ export function usePalette() {
       last = s.tone;
       const p = paletteOf(s.tone);
       el.style.setProperty('--accent', p.a);
+      el.style.setProperty('--accent-text', p.text);
+      el.style.setProperty('--on-accent', p.on);
       el.style.setProperty('--bg', p.bg);
       document.body.style.backgroundColor = p.bg;
     };
@@ -257,6 +260,7 @@ export function Preloader() {
           initial={{ clipPath: 'inset(0 0 0% 0)' }}
           transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
         >
+          <StickerSheet progress={n} />
           <div className="rr-pre-inner">
             <span className="rr-pre-script" lang="hi">चिराग टंक</span>
             <span className="rr-pre-count" aria-hidden="true">
@@ -480,8 +484,8 @@ export function Cursor() {
   // Cream on ink; ink on paper and on the red sections, where the target turns cream.
   return (
     <TargetCursor
-      cursorColor={tone === 'ink' ? PAPER : INK}
-      cursorColorOnTarget={tone === 'stamp' ? PAPER : STAMP}
+      cursorColor={tone === 'stamp' ? WHITE : INK}
+      cursorColorOnTarget={paletteOf(tone).a}
     />
   );
 }

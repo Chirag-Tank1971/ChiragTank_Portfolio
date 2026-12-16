@@ -102,12 +102,12 @@ export default function CaseFile({ slug }) {
         path={`/projects/${slug}`}
       />
 
-      <div className="rr rr-case" data-tone="ink" ref={root}>
+      <div className="rr rr-case" data-tone="red" ref={root}>
         <Stage />
         <CaseTopBar index={index} onOpenResume={() => setResumeOpen(true)} />
         <ZoneRail />
         <Cursor />
-        <Noise fixed opacity={0.07} fps={12} blendMode="overlay" contrast={0.7} zIndex={90} />
+        <Noise fixed opacity={0.035} fps={12} blendMode="multiply" contrast={0.5} zIndex={90} />
 
         <main key={slug}>
           {/* 1. Opening: title, with the project's object on its pedestal */}
@@ -115,7 +115,7 @@ export default function CaseFile({ slug }) {
             className="rr-case-hero"
             data-room
             data-scene={`c${index}`}
-            data-tone="ink"
+            data-tone="red"
             data-zone={`Case file ${num}`}
             data-section="case"
           >
@@ -157,7 +157,7 @@ export default function CaseFile({ slug }) {
             className="rr-case-exhibit"
             data-room
             data-scene="scatter"
-            data-tone="ink"
+            data-tone="blue"
             data-zone="Exhibit A"
             data-section="exhibit"
           >
@@ -180,7 +180,7 @@ export default function CaseFile({ slug }) {
             className="rr-case-build"
             data-room
             data-scene="scatter"
-            data-tone="ink"
+            data-tone="sky"
             data-zone="Exhibit B"
             data-section="blueprint"
           >
@@ -222,7 +222,7 @@ export default function CaseFile({ slug }) {
             className="rr-case-doc"
             data-room
             data-scene="scatter"
-            data-tone="paper"
+            data-tone="sun"
             data-zone="The write-up"
             data-section="writeup"
           >

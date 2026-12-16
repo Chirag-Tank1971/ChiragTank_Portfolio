@@ -44,7 +44,7 @@ export default function Home() {
 
   return (
     <>
-      <div className="rr" data-tone="ink" ref={root}>
+      <div className="rr" data-tone="red" ref={root}>
         <Preloader />
         <Stage />
         <SkillCloud categories={SKILLS} />
@@ -53,7 +53,7 @@ export default function Home() {
         <ChapterRail sets={CHAPTER_SETS} />
         <Cursor />
         {/* Film grain over everything (React Bits "Noise"), very faint. */}
-        <Noise fixed opacity={0.07} fps={12} blendMode="overlay" contrast={0.7} zIndex={90} />
+        <Noise fixed opacity={0.035} fps={12} blendMode="multiply" contrast={0.5} zIndex={90} />
 
         <main>
           <Intro onOpenResume={openResume} />
