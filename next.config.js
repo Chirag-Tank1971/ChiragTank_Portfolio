@@ -8,6 +8,10 @@ const SITE_URL = (
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Never ship readable source maps to the browser (also the default).
+  productionBrowserSourceMaps: false,
+  // Don't advertise the framework in response headers.
+  poweredByHeader: false,
   images: {
     unoptimized: true,
   },

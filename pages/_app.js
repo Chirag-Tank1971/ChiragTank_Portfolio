@@ -4,8 +4,11 @@ import '../styles/room.css';
 import '../styles/reactbits.css';
 import Head from 'next/head';
 import SmoothScroll from '../components/SmoothScroll';
+import { useProtect } from '../lib/protect';
 
 export default function App({ Component, pageProps }) {
+  // No text selection, copying, right-click, or view-source/DevTools shortcuts.
+  useProtect();
   return (
     <>
       {/* Each page sets its own title, description and share tags (SocialMeta). */}

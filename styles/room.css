@@ -69,6 +69,29 @@ body:has(.rr) {
   --surface-solid: rgba(50, 85, 164, 0.96);
 }
 
+/* No text selection or image dragging anywhere (lib/protect.js blocks the
+   copy shortcuts); form fields stay selectable so people can type and edit. */
+body,
+.rr,
+.rr-cv {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+img,
+svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
 .rr ::selection {
   background: var(--accent);
   color: var(--on-accent);
