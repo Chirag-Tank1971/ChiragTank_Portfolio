@@ -75,7 +75,11 @@ export default function ContactForm() {
 
   return (
     <form className="rr-form" onSubmit={onSubmit} noValidate>
-      <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="rr-honey" />
+      {/* Spam trap. display:none (not just off-screen) so browser autofill
+          never fills it: a filled trap would silently drop a real message. */}
+      <div className="rr-honey" aria-hidden="true">
+        <input type="text" name="_honey" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       {field('name', 'Name', { placeholder: 'Your name', autoComplete: 'name' })}
       {field('email', 'Email', { type: 'email', placeholder: 'you@company.com', autoComplete: 'email' })}
       {field('message', 'Message', { as: 'textarea', placeholder: 'The role, the project, or the record you need read…' })}

@@ -6,15 +6,15 @@ import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import ResumeModal from '../../components/ResumeModal';
 import Noise from '../../components/reactbits/Noise';
-import { roomStore } from '../../lib/roomStore';
 import { CASES } from '../../lib/cases';
 import { PROJECTS, EMAIL } from '../../lib/content';
-import { useDirector, ZoneRail, Cursor } from '../../components/room/chrome';
+import { useDirector, usePalette, ZoneRail, Cursor } from '../../components/room/chrome';
 import { Scramble, Roll, Reveal, Lines } from '../../components/room/fx';
+import Blueprint from '../../components/room/Blueprint';
+import SocialMeta from '../../components/SocialMeta';
 
 // Same WebGL stage as the home page, showing this project's object.
 const Stage = dynamic(() => import('../../components/room/Stage'), { ssr: false });
-const DitherVeil = dynamic(() => import('../../components/reactbits/DitherVeil'), { ssr: false });
 
 const pad = (n) => String(n).padStart(2, '0');
 const shortTitle = (slug) => PROJECTS.find((p) => p.id === slug)?.rail[1] || slug;
@@ -37,7 +37,7 @@ function CaseTopBar({ index, onOpenResume }) {
       </Link>
 
       <nav className="rr-pill rr-nav" aria-label="Case files">
-        <Link href="/#work" className="rr-case-back">
+        <Link href="/work" className="rr-case-back">
           <span aria-hidden="true">←</span> All work
         </Link>
         {CASES.map((c, k) => (
@@ -57,7 +57,7 @@ function CaseTopBar({ index, onOpenResume }) {
       </nav>
 
       <div className="rr-top-right">
-        <Link href="/#work" className="rr-pill rr-case-backpill">← Work</Link>
+        <Link href="/work" className="rr-pill rr-case-backpill">← Work</Link>
         <span className="rr-pill rr-status">
           <span className="rr-dot" aria-hidden="true" />
           Open to full-time roles
@@ -86,13 +86,8 @@ export default function CaseFile({ slug }) {
     window.__lenis?.scrollTo(0, { immediate: true });
   }, [slug]);
 
-  useEffect(
-    () =>
-      roomStore.subscribe((s) => {
-        if (root.current && root.current.dataset.tone !== s.tone) root.current.dataset.tone = s.tone;
-      }),
-    []
-  );
+  // Mirror the scene tone and its colours onto the page.
+  usePalette();
 
   return (
     <>
@@ -100,6 +95,12 @@ export default function CaseFile({ slug }) {
         <title>{`${c.title} — Case file ${num} | Chirag Tank`}</title>
         <meta name="description" content={c.description} />
       </Head>
+      <SocialMeta
+        title={`${c.title} — Case file ${num} | Chirag Tank`}
+        description={c.description}
+        image={`/og/${slug}.png`}
+        path={`/projects/${slug}`}
+      />
 
       <div className="rr rr-case" data-tone="ink" ref={root}>
         <Stage />
@@ -168,17 +169,55 @@ export default function CaseFile({ slug }) {
               <Reveal>
                 <a href={c.liveLink || c.codeLink} target="_blank" rel="noreferrer" className="rr-screen rr-case-screen" data-cursor="Open" aria-label={`Open ${c.title}`}>
                   <Image src={c.image} alt={`${c.title} screenshot`} width={1900} height={864} sizes="(max-width: 760px) 100vw, 1760px" priority />
-                  {/* Reversed from the home page: full colour by default, and
-                      the cursor scans the image down to 1-bit as it passes. */}
-                  <DitherVeil src={c.image} className="rr-veil" revealRadius={190} reverse fit="contain" />
-                  <span className="rr-veil-tag rr-mono" aria-hidden="true">Live · hover to scan</span>
                   <span className="rr-screen-glow" aria-hidden="true" />
                 </a>
               </Reveal>
             </div>
           </section>
 
-          {/* 3. The write-up, on paper */}
+          {/* 3. How it is built: architecture, then problems and their fixes */}
+          <section
+            className="rr-case-build"
+            data-room
+            data-scene="scatter"
+            data-tone="ink"
+            data-zone="Exhibit B"
+            data-section="blueprint"
+          >
+            <div className="rr-wrap">
+              <div className="rr-case-exhibit-head">
+                <Scramble as="p" className="rr-kicker" text="Exhibit B — How it's built" />
+                <p className="rr-mono rr-faint">{c.title} · architecture</p>
+              </div>
+              <Reveal>
+                <Blueprint key={slug} {...c.blueprint} />
+              </Reveal>
+
+              {c.fixes.length > 0 && (
+                <div className="rr-case-fixes">
+                  <Lines as="h2" className="rr-h2" lines={['Problem → fix.']} />
+                  <ol>
+                    {c.fixes.map((f, k) => (
+                      <Reveal as="li" key={f.problem} delay={k * 0.08} className="rr-case-fix">
+                        <span className="rr-case-sec rr-mono" aria-hidden="true">{pad(k + 1)}</span>
+                        <div>
+                          <p className="rr-case-fix-label rr-mono">Problem</p>
+                          <p className="rr-case-fix-problem">{f.problem}</p>
+                        </div>
+                        <div>
+                          <p className="rr-case-fix-label rr-mono">Fix</p>
+                          <p className="rr-body">{f.fix}</p>
+                          {f.result && <p className="rr-case-fix-result rr-mono">{f.result}</p>}
+                        </div>
+                      </Reveal>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* 4. The write-up, on paper */}
           <section
             className="rr-case-doc"
             data-room
@@ -234,12 +273,12 @@ export default function CaseFile({ slug }) {
             </div>
           </section>
 
-          {/* 4. Hand-off to the next case file */}
+          {/* 5. Hand-off to the next case file */}
           <section
             className="rr-case-next"
             data-room
             data-scene="brackets"
-            data-tone="ink"
+            data-tone="stamp"
             data-zone="Next case"
             data-section="next"
           >
@@ -251,7 +290,7 @@ export default function CaseFile({ slug }) {
               </Link>
               <p className="rr-mono rr-faint">{next.subtitle}</p>
               <div className="rr-actions rr-case-next-actions">
-                <Link href="/#work" className="rr-btn rr-btn-ghost">All work</Link>
+                <Link href="/work" className="rr-btn rr-btn-ghost">All work</Link>
                 <a href={`mailto:${EMAIL}`} className="rr-btn rr-btn-ghost">Email me</a>
               </div>
             </div>

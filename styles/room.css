@@ -3,21 +3,37 @@
    study pages keep using globals.css untouched.
    ========================================================================== */
 
+/* The three colours (lib/palette.js): ink, aged paper, seal red. Sections
+   pick a tone; usePalette() writes its colours into --accent / --bg.
+   Registering them as colours lets the browser fade between sections. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d8401f;
+}
+@property --bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #15130f;
+}
+
 body:has(.rr) {
-  background: #0b0c0f;
+  background: #15130f;
+  transition: background-color 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .rr {
-  --bg: #0b0c0f;
-  --fg: #ece9e3;
-  --fg-soft: rgba(236, 233, 227, 0.72);
-  --fg-dim: rgba(236, 233, 227, 0.46);
-  --fg-faint: rgba(236, 233, 227, 0.4);
-  --line: rgba(236, 233, 227, 0.16);
-  --surface: rgba(18, 19, 24, 0.62);
-  --surface-solid: rgba(16, 17, 21, 0.9);
-  --accent: #ff6b35;
-  --accent-ink: #0b0c0f;
+  --bg: #15130f;
+  --fg: #efe8d8;
+  --fg-soft: rgba(239, 232, 216, 0.74);
+  --fg-dim: rgba(239, 232, 216, 0.46);
+  --fg-faint: rgba(239, 232, 216, 0.42);
+  --line: rgba(239, 232, 216, 0.15);
+  --surface: rgba(28, 25, 20, 0.7);
+  --surface-solid: rgba(24, 22, 17, 0.94);
+  --accent: #d8401f;
+  --on-accent: #efe8d8;
+  --accent-ink: #15130f;
   --sans: 'Archivo', 'Hanken Grotesk', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --script: 'Noto Serif Devanagari', serif;
@@ -30,24 +46,38 @@ body:has(.rr) {
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.6;
-  transition: color var(--tone-time) var(--ease);
+  transition: color var(--tone-time) var(--ease), --accent var(--tone-time) var(--ease),
+    --bg var(--tone-time) var(--ease);
 }
 
 .rr[data-tone='paper'] {
-  --bg: #ecebe5;
-  --fg: #121317;
-  --fg-soft: rgba(18, 19, 23, 0.74);
-  --fg-dim: rgba(18, 19, 23, 0.42);
-  --fg-faint: rgba(18, 19, 23, 0.5);
-  --line: rgba(18, 19, 23, 0.16);
-  --surface: rgba(246, 245, 241, 0.7);
-  --surface-solid: rgba(246, 245, 241, 0.94);
-  --accent: #e5521d;
+  --bg: #efe8d8;
+  --fg: #15130f;
+  --fg-soft: rgba(21, 19, 15, 0.76);
+  --fg-dim: rgba(21, 19, 15, 0.46);
+  --fg-faint: rgba(21, 19, 15, 0.52);
+  --line: rgba(21, 19, 15, 0.16);
+  --surface: rgba(245, 240, 229, 0.72);
+  --surface-solid: rgba(245, 240, 229, 0.95);
+  --on-accent: #efe8d8;
+}
+
+/* Seal red: solid red blocks with ink type (Contact, the next case file). */
+.rr[data-tone='stamp'] {
+  --bg: #d8401f;
+  --fg: #15130f;
+  --fg-soft: rgba(21, 19, 15, 0.8);
+  --fg-dim: rgba(21, 19, 15, 0.6);
+  --fg-faint: rgba(21, 19, 15, 0.62);
+  --line: rgba(21, 19, 15, 0.24);
+  --surface: rgba(21, 19, 15, 0.08);
+  --surface-solid: rgba(216, 64, 31, 0.96);
+  --on-accent: #efe8d8;
 }
 
 .rr ::selection {
   background: var(--accent);
-  color: #0b0c0f;
+  color: var(--on-accent);
 }
 
 .rr main {
@@ -240,8 +270,8 @@ body:has(.rr) {
   z-index: 80;
   display: grid;
   place-items: center;
-  background: #0b0c0f;
-  color: #ece9e3;
+  background: #15130f;
+  color: #efe8d8;
 }
 .rr-pre-inner {
   display: flex;
@@ -252,7 +282,7 @@ body:has(.rr) {
 .rr-pre-script {
   font-family: var(--script);
   font-size: 30px;
-  color: #ff6b35;
+  color: #d8401f;
 }
 .rr-pre-count {
   font: 700 clamp(88px, 15vw, 210px) / 0.9 var(--sans);
@@ -264,7 +294,7 @@ body:has(.rr) {
   font: 12px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: rgba(236, 233, 227, 0.6);
+  color: rgba(239, 232, 216, 0.6);
 }
 
 /* ---------- top bar ---------- */
@@ -341,8 +371,8 @@ body:has(.rr) {
   animation: rr-pulse 2s infinite;
 }
 @keyframes rr-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 107, 53, 0.55); }
-  70%, 100% { box-shadow: 0 0 0 9px rgba(255, 107, 53, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 .rr-menu-btn {
   display: none;
@@ -398,7 +428,7 @@ body:has(.rr) {
   height: 9px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.18);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .rr-rail-tag {
   position: absolute;
@@ -815,7 +845,7 @@ body:has(.rr) {
   overflow: hidden;
   border: 1px solid var(--line);
   margin-bottom: 20px;
-  box-shadow: 0 40px 90px -40px rgba(255, 107, 53, 0.55);
+  box-shadow: 0 30px 70px -40px rgba(0, 0, 0, 0.6);
   transition: transform 0.6s var(--ease);
 }
 .rr-screen:hover {
@@ -827,44 +857,13 @@ body:has(.rr) {
   object-fit: cover;
   display: block;
 }
-/* Dither Veil sits over the screenshot; the <img> below is the fallback. */
-.rr-screen .rr-veil {
-  position: absolute;
-  inset: 0;
-}
-.rr-veil-tag {
-  position: absolute;
-  left: 14px;
-  top: 12px;
-  padding: 5px 9px;
-  border-radius: 99px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ece9e3;
-  background: rgba(11, 12, 15, 0.72);
-  border: 1px solid rgba(236, 233, 227, 0.14);
-  pointer-events: none;
-  transition: opacity 0.4s;
-}
-.rr-screen:hover .rr-veil-tag {
-  opacity: 0;
-}
-/* No hover on touch screens, so show the plain screenshot there. */
-@media (hover: none) {
-  .rr-veil-tag,
-  .rr-screen .rr-veil {
-    display: none;
-  }
-}
 .rr-screen-glow {
   position: absolute;
   left: 6%;
   right: 6%;
   bottom: 0;
   height: 2px;
-  background: #ffc98a;
-  box-shadow: 0 0 16px 4px rgba(255, 140, 70, 0.75);
+  background: var(--accent);
 }
 .rr-project-title {
   margin: 4px 0 12px;
@@ -926,6 +925,36 @@ body:has(.rr) {
   background: var(--surface-solid);
   backdrop-filter: blur(16px);
 }
+/* On the red Contact section the form is a paper sheet: ink type, cream
+   fields, a seal-red send button. */
+.rr-form-block {
+  --fg: #15130f;
+  --fg-soft: rgba(21, 19, 15, 0.74);
+  --fg-dim: rgba(21, 19, 15, 0.5);
+  --fg-faint: rgba(21, 19, 15, 0.6);
+  --line: rgba(21, 19, 15, 0.18);
+  --accent: #c23519;
+  --on-accent: #efe8d8;
+  color: var(--fg);
+  background: #efe8d8;
+  border-color: transparent;
+  box-shadow: 0 30px 60px -30px rgba(21, 19, 15, 0.45);
+  backdrop-filter: none;
+}
+.rr-form-block .rr-field input,
+.rr-form-block .rr-field textarea {
+  background: #f8f4ea;
+  border-color: rgba(21, 19, 15, 0.22);
+}
+.rr-form-block .rr-field input::placeholder,
+.rr-form-block .rr-field textarea::placeholder {
+  color: rgba(21, 19, 15, 0.4);
+}
+.rr-form-block .rr-field input:focus,
+.rr-form-block .rr-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(194, 53, 25, 0.14);
+}
 .rr-form-block .rr-h3 {
   margin-bottom: 12px;
 }
@@ -963,19 +992,15 @@ body:has(.rr) {
   border-color: var(--accent);
 }
 .rr-field [aria-invalid='true'] {
-  border-color: #ff8a7a;
+  border-color: var(--accent);
 }
 .rr-error {
   font-style: normal;
   font-size: 13px;
-  color: #ff8a7a;
+  color: var(--accent);
 }
 .rr-honey {
-  position: absolute;
-  left: -9999px;
-  width: 0;
-  height: 0;
-  opacity: 0;
+  display: none;
 }
 .rr-form .rr-btn {
   align-self: flex-start;
@@ -1104,15 +1129,9 @@ body:has(.rr) {
   aspect-ratio: 2.2 / 1;
   border-radius: 18px;
   margin: 0;
-  background: #0b0c0f;
+  background: #15130f;
 }
-.rr-case-screen .rr-veil-tag {
-  left: auto;
-  top: auto;
-  right: 16px;
-  bottom: 18px;
-}
-/* Show the whole screenshot (the veil uses fit="contain" to match). */
+/* Show the whole screenshot. */
 .rr-case-screen img {
   object-fit: contain;
 }
@@ -1433,12 +1452,13 @@ body:has(.rr) {
    It renders outside .rr, so it carries its own copy of the ink tokens.
    ========================================================================== */
 .rr-cv {
-  --bg: #0b0c0f;
-  --fg: #ece9e3;
-  --fg-soft: rgba(236, 233, 227, 0.72);
-  --fg-dim: rgba(236, 233, 227, 0.46);
-  --line: rgba(236, 233, 227, 0.14);
-  --accent: #ff6b35;
+  --bg: #15130f;
+  --fg: #efe8d8;
+  --fg-soft: rgba(239, 232, 216, 0.72);
+  --fg-dim: rgba(239, 232, 216, 0.46);
+  --line: rgba(239, 232, 216, 0.14);
+  --accent: #d8401f;
+  --on-accent: #efe8d8;
   --sans: 'Archivo', 'Hanken Grotesk', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -1461,7 +1481,7 @@ body:has(.rr) {
 }
 .rr-cv ::selection {
   background: var(--accent);
-  color: #0b0c0f;
+  color: #15130f;
 }
 .rr-cv-sheet {
   position: relative;
@@ -1473,11 +1493,11 @@ body:has(.rr) {
   --cv-pad: clamp(22px, 4.4vw, 64px);
   padding: 0 var(--cv-pad);
   border-radius: 26px;
-  background: #101115;
+  background: #1c1914;
   border: 1px solid var(--line);
   box-shadow: 0 60px 140px -50px rgba(0, 0, 0, 0.8);
   scrollbar-width: thin;
-  scrollbar-color: rgba(236, 233, 227, 0.22) transparent;
+  scrollbar-color: rgba(239, 232, 216, 0.22) transparent;
 }
 .rr-cv a:not(.rr-btn) {
   color: inherit;
@@ -1499,7 +1519,7 @@ body:has(.rr) {
   gap: 16px;
   margin: 0 calc(-1 * var(--cv-pad));
   padding: 18px var(--cv-pad) 22px;
-  background: linear-gradient(to bottom, #101115 72%, rgba(16, 17, 21, 0));
+  background: linear-gradient(to bottom, #1c1914 72%, rgba(28, 25, 20, 0));
 }
 .rr-cv-bar-label {
   font: 500 12.5px/1.4 var(--mono);
@@ -1515,7 +1535,7 @@ body:has(.rr) {
   height: 42px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #101115;
+  background: #1c1914;
   color: var(--fg);
   cursor: pointer;
   transition: border-color 0.3s, transform 0.4s var(--ease);
@@ -1704,7 +1724,7 @@ body:has(.rr) {
   gap: 10px;
   margin: 0 calc(-1 * var(--cv-pad));
   padding: 18px var(--cv-pad);
-  background: linear-gradient(to top, #101115 70%, rgba(16, 17, 21, 0));
+  background: linear-gradient(to top, #1c1914 70%, rgba(28, 25, 20, 0));
 }
 
 @media (max-width: 760px) {
@@ -1739,4 +1759,587 @@ body:has(.rr) {
   .rr-cv-bar-role {
     display: none;
   }
+}
+
+/* ==========================================================================
+   Document lab (home, between Journey and Work)
+   ========================================================================== */
+/* the pinned copy sits above the detection boxes */
+.rr-lab .rr-pin {
+  z-index: 2;
+}
+.rr-lab-grid {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.rr-lab-copy {
+  width: min(520px, 46%);
+}
+.rr-lab-title {
+  font-size: clamp(32px, 3.4vw, 52px);
+  margin-bottom: 22px;
+}
+/* Lab tabs: an underlined row, so they read differently from the step pills. */
+.rr-lab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: -6px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.rr-lab-tab {
+  position: relative;
+  padding: 8px 0 10px;
+  background: none;
+  border: 0;
+  color: var(--fg-faint);
+  font: 500 12px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+.rr-lab-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease);
+}
+.rr-lab-tab:hover {
+  color: var(--fg);
+}
+.rr-lab-tab.is-active {
+  color: var(--fg);
+}
+.rr-lab-tab.is-active::after {
+  transform: scaleX(1);
+}
+.rr-lab-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.rr-lab-steps button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg-dim);
+  font: 500 13.5px/1 var(--sans);
+  cursor: pointer;
+  transition: color 0.3s, border-color 0.3s, background-color 0.3s;
+}
+.rr-lab-steps button .rr-mono {
+  font-size: 11px;
+  color: inherit;
+}
+.rr-lab-steps button.is-past {
+  color: var(--fg-soft);
+}
+.rr-lab-steps button.is-active {
+  color: var(--accent-ink, #15130f);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.rr-lab-desc {
+  min-height: 3.3em;
+  margin-bottom: 18px;
+}
+
+.rr-lab-console {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 14px 18px 16px;
+  min-height: 296px;
+  font: 400 13px/1.55 var(--mono);
+}
+.rr-lab-console-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-soft);
+}
+.rr-lab-kv div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  padding: 4px 0;
+}
+.rr-lab-kv dt {
+  color: var(--fg-dim);
+}
+.rr-lab-wait::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-left: 6px;
+  vertical-align: -2px;
+  background: var(--accent);
+  animation: rr-blink 1s steps(1) infinite;
+}
+@keyframes rr-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.rr-lab-rows {
+  list-style: none;
+  columns: 1;
+}
+.rr-lab-rows li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 10px;
+  padding: 2px 0;
+  animation: rr-lab-in 0.45s var(--ease) both;
+}
+.rr-lab-read li {
+  grid-template-columns: 34px 1fr;
+  animation: none;
+  color: var(--fg-dim);
+  transition: color 0.3s;
+}
+.rr-lab-read li.is-done {
+  color: var(--fg);
+}
+.rr-lab-read li.is-now .rr-faint {
+  color: var(--accent);
+}
+.rr-lab-id {
+  color: var(--accent);
+}
+/* Project-lab logs: a wider tag column (api, redis, dispatch, ...). */
+.rr-lab-log li {
+  grid-template-columns: 74px 1fr auto;
+}
+.rr-lab-log li .rr-faint {
+  color: var(--fg-soft);
+}
+.rr-lab-text {
+  font-family: 'Noto Serif Devanagari', 'Noto Naskh Arabic', var(--sans);
+  font-size: 14.5px;
+  line-height: 1.45;
+  animation: rr-lab-in 0.4s var(--ease) both;
+}
+.rr-lab-text[lang='ur'] {
+  font-family: 'Noto Naskh Arabic', serif;
+  text-align: left;
+}
+.rr-lab-json {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+.rr-lab-json > span {
+  display: block;
+}
+.rr-lab-json-row {
+  animation: rr-lab-in 0.4s var(--ease) both;
+}
+.rr-lab-key {
+  color: var(--fg-soft);
+}
+.rr-lab-str {
+  color: var(--accent);
+  font-family: 'Noto Serif Devanagari', 'Noto Naskh Arabic', var(--mono);
+}
+.rr-lab-num {
+  color: #efe8d8;
+}
+@keyframes rr-lab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rr-lab-note {
+  margin-top: 12px;
+  font-size: 11.5px;
+}
+
+/* detection boxes: positioned by the stage, shown on stages 2 and 3 */
+.rr-lab-boxes {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.rr-lab-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease), background-color 0.3s, border-color 0.3s;
+}
+.rr-lab-box[data-live='1'].is-found {
+  opacity: 1;
+}
+.rr-lab-box-seal,
+.rr-lab-box-signature {
+  border-style: dashed;
+  border-color: #efe8d8;
+  background: rgba(239, 232, 216, 0.05);
+}
+.rr-lab-box.is-reading {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.rr-lab-box.is-read {
+  border-color: rgba(239, 232, 216, 0.55);
+  background: rgba(239, 232, 216, 0.05);
+}
+.rr-lab-tag {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 8px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #15130f;
+  font: 600 9.5px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rr-lab-box-seal .rr-lab-tag,
+.rr-lab-box-signature .rr-lab-tag {
+  background: #efe8d8;
+}
+/* regions on the right of the page label to the right */
+.rr-lab-box-seal .rr-lab-tag,
+.rr-lab-box-note .rr-lab-tag,
+.rr-lab-box-signature .rr-lab-tag {
+  right: auto;
+  left: 100%;
+  margin-right: 0;
+  margin-left: 8px;
+}
+.rr-lab-box.is-read .rr-lab-tag {
+  background: rgba(239, 232, 216, 0.85);
+}
+
+@media (max-width: 760px) {
+  .rr-lab-grid {
+    align-items: flex-end;
+    padding-bottom: 96px;
+  }
+  .rr-lab-copy {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-height: 50vh;
+    overflow: auto;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 20px;
+  }
+  .rr-lab-title {
+    display: none;
+  }
+  .rr-lab-console {
+    min-height: 0;
+    font-size: 12px;
+  }
+  .rr-lab-note,
+  .rr-lab-tag,
+  .rr-lab-desc {
+    display: none;
+  }
+  .rr-lab-steps button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .rr-lab-tabs {
+    gap: 2px 16px;
+    margin: -10px 0 14px;
+  }
+  .rr-lab-tab {
+    font-size: 11px;
+  }
+  .rr-lab-log li {
+    grid-template-columns: 62px 1fr;
+  }
+  .rr-lab-log li .rr-faint {
+    grid-column: 2;
+  }
+}
+@media (max-height: 820px) and (min-width: 761px) {
+  .rr-lab-title {
+    font-size: 34px;
+    margin-bottom: 14px;
+  }
+  .rr-lab-console {
+    min-height: 0;
+    padding: 10px 14px 12px;
+    font-size: 12px;
+  }
+  .rr-lab-note {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Case files: Exhibit B (architecture diagram + problem → fix)
+   ========================================================================== */
+.rr-case-build {
+  position: relative;
+  padding: 10vh 0 12vh;
+}
+.rr-bp {
+  margin: 0;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+.rr-bp-scroll {
+  overflow-x: auto;
+  padding: clamp(28px, 4vw, 56px);
+  scrollbar-width: thin;
+}
+.rr-bp-grid {
+  position: relative;
+  display: grid;
+  column-gap: 92px;
+  row-gap: 34px;
+  align-items: center;
+}
+.rr-bp-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.rr-bp-lines marker path {
+  fill: var(--accent);
+}
+.rr-bp-line {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 1.5;
+}
+.rr-bp-line.is-dashed {
+  stroke-dasharray: 5 5;
+}
+.rr-bp-flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 60;
+  animation: rr-bp-flow 2.4s linear infinite;
+}
+@keyframes rr-bp-flow {
+  to {
+    stroke-dashoffset: -132;
+  }
+}
+.rr-bp-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1c1914;
+  border: 1px solid var(--line);
+  font: 400 10.5px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  color: var(--fg-soft);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.rr-bp-label.is-vertical {
+  transform: translate(0, -50%);
+}
+.rr-bp-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #211e18;
+  transition: border-color 0.3s, transform 0.4s var(--ease);
+}
+.rr-bp-node:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.rr-bp-node strong {
+  font: 600 15.5px/1.25 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.rr-bp-sub {
+  font: 400 11.5px/1.45 var(--mono);
+  color: var(--fg-dim);
+}
+.rr-bp-host {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font: 500 10.5px/1.5 var(--mono);
+  letter-spacing: 0.03em;
+}
+.rr-bp-foot {
+  padding: 14px clamp(28px, 4vw, 56px);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--fg-soft);
+}
+
+.rr-case-fixes {
+  margin-top: 12vh;
+}
+/* The list sits on a solid sheet, as the lab console does: the particle
+   field and the grid lines behind it would otherwise run through the text. */
+.rr-case-fixes ol {
+  list-style: none;
+  position: relative;
+  z-index: 1;
+  margin-top: 28px;
+  padding: 4px clamp(18px, 3vw, 40px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.rr-case-fix {
+  display: grid;
+  grid-template-columns: 64px 1fr 1.3fr;
+  gap: clamp(16px, 3vw, 48px);
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+}
+.rr-case-fix:first-child {
+  border-top: 0;
+}
+.rr-case-fix .rr-case-sec {
+  color: var(--accent);
+  padding-top: 2px;
+}
+.rr-case-fix-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-dim);
+  margin-bottom: 8px;
+}
+
+.rr-case-fix-problem {
+  font: 600 clamp(19px, 1.7vw, 24px) / 1.3 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.rr-case-fix .rr-body {
+  margin-bottom: 10px;
+  color: var(--fg);
+  opacity: 0.86;
+}
+.rr-case-fix-result {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: color-mix(in srgb, var(--accent) 70%, var(--fg));
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .rr-bp-scroll {
+    padding: 22px;
+  }
+  .rr-case-fix {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-bp-flow {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Colour use. Three flat colours, no gradients or glows: seal red marks
+   the one thing that matters in each view (main button, active item, the
+   second line of a heading); everything else is ink and paper.
+   ========================================================================== */
+.rr-btn:not(.rr-btn-ghost) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.rr-btn-ghost:hover {
+  border-color: var(--fg);
+}
+.rr-nav-hl {
+  background: var(--accent);
+}
+.rr-nav a.is-active {
+  color: var(--on-accent);
+}
+.rr-cat.is-active,
+.rr-lab-steps button.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.rr-kicker {
+  color: var(--accent);
+}
+/* The second line of a heading is set in red (cream on the red sections). */
+.rr-lines .rr-dim,
+.rr-approach-line.rr-dim {
+  color: var(--accent);
+}
+.rr[data-tone='stamp'] .rr-lines .rr-dim {
+  color: var(--on-accent);
+}
+.rr-chapters-dot {
+  background: var(--accent);
+}
+.rr-chapters button.is-active {
+  color: var(--fg);
+}
+.rr-cv .rr-btn:not(.rr-btn-ghost) {
+  color: var(--on-accent);
 }

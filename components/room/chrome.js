@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
+import { paletteOf, INK, PAPER, STAMP } from '../../lib/palette';
 
 export const FOLIOS = 180;
 
@@ -33,7 +34,7 @@ export function scrollToId(id) {
    Any element with data-room takes part:
      data-scene="portrait"           fixed shape
      data-chapters="5" data-prefix="j"   pinned chapters -> j0..j4
-     data-tone="ink|paper"  data-zone="Reading room"  data-section="about"
+     data-tone="ink|paper|stamp"  data-zone="Reading room"  data-section="about"
    -------------------------------------------------------------------------- */
 // `key` re-runs the director when the page content changes without a scroll
 // (moving between case files keeps the same page component mounted).
@@ -86,6 +87,114 @@ export function useDirector(key) {
   }, [key]);
 }
 
+/* Copies the active tone into data-tone and its palette (lib/palette.js)
+   into CSS variables on the page root. The variables are registered with
+   @property in room.css, so they fade between sections instead of jumping. */
+export function usePalette() {
+  useEffect(() => {
+    let last = '';
+    const apply = (s) => {
+      const el = document.querySelector('.rr');
+      if (!el) return;
+      if (el.dataset.tone !== s.tone) el.dataset.tone = s.tone;
+      if (s.tone === last) return;
+      last = s.tone;
+      const p = paletteOf(s.tone);
+      el.style.setProperty('--accent', p.a);
+      el.style.setProperty('--bg', p.bg);
+      document.body.style.backgroundColor = p.bg;
+    };
+    apply(roomStore.get());
+    return roomStore.subscribe(apply);
+  }, []);
+}
+
+/* --------------------------------------------------------------------------
+   Section URLs: the address bar follows the section on screen (/about,
+   /lab, /work, ...; the intro is /), and opening one of those paths lands on
+   that section. next.config.js rewrites the paths to the home page.
+   Old /#work style links still work and are tidied into /work.
+   -------------------------------------------------------------------------- */
+export const SECTION_PATHS = ['about', 'skills', 'journey', 'lab', 'work', 'contact'];
+const pathOf = (section) => (SECTION_PATHS.includes(section) ? `/${section}` : '/');
+
+function jumpTo(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.scrollY;
+  // force: the preloader keeps Lenis stopped while it is up.
+  if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true });
+  else window.scrollTo(0, y);
+}
+
+function setPath(path) {
+  if (window.location.pathname === path && !window.location.hash) return;
+  // Keep Next's own history state (and update its `as`) so back/forward
+  // between the home page and the case files keeps working.
+  const state = window.history.state && typeof window.history.state === 'object'
+    ? { ...window.history.state, as: path }
+    : window.history.state;
+  window.history.replaceState(state, '', path + window.location.search);
+}
+
+export function useSectionUrl() {
+  useEffect(() => {
+    const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    const fromHash = decodeURIComponent(window.location.hash.slice(1));
+    const target = SECTION_PATHS.includes(fromPath) ? fromPath : SECTION_PATHS.includes(fromHash) ? fromHash : '';
+
+    let syncing = !target;
+    let last = '';
+    const sync = (s) => {
+      if (!syncing || !s.section || s.section === last) return;
+      last = s.section;
+      setPath(pathOf(s.section === 'approach' ? 'intro' : s.section));
+    };
+
+    const timers = [];
+    if (target) {
+      // Jump behind the preloader, then a few more times once it has gone
+      // (fonts and the stage can still shift the layout), then start
+      // following the scroll. A wheel, touch or key press ends it early.
+      const raf = requestAnimationFrame(() => jumpTo(target));
+      timers.push(() => cancelAnimationFrame(raf));
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        setPath(pathOf(target));
+        last = target;
+        syncing = true;
+      };
+      const user = () => finish();
+      const opts = { passive: true, once: true };
+      ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, user, opts));
+      timers.push(() => ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.removeEventListener(ev, user)));
+      let settled = false;
+      const settle = (s) => {
+        if (settled || !s.loaded) return;
+        settled = true;
+        [0, 250, 600].forEach((ms, k, all) => {
+          const t = setTimeout(() => {
+            if (done) return;
+            jumpTo(target);
+            if (k === all.length - 1) setTimeout(finish, 200);
+          }, ms);
+          timers.push(() => clearTimeout(t));
+        });
+      };
+      settle(roomStore.get());
+      timers.push(roomStore.subscribe(settle));
+    }
+
+    const off = roomStore.subscribe(sync);
+    return () => {
+      off();
+      timers.forEach((f) => f());
+    };
+  }, []);
+}
+
 export function scrollToChapter(sectionId, i) {
   const el = document.getElementById(sectionId);
   if (!el) return;
@@ -105,6 +214,7 @@ export function Preloader() {
 
   useEffect(() => {
     window.__lenis?.stop();
+    roomStore.set({ loaded: false });
     const t = setTimeout(() => setTimedOut(true), 4500);
     return () => clearTimeout(t);
   }, []);
@@ -130,6 +240,7 @@ export function Preloader() {
     if (done && n >= 100) {
       const t = setTimeout(() => {
         setGone(true);
+        roomStore.set({ loaded: true });
         window.__lenis?.start();
       }, 350);
       return () => clearTimeout(t);
@@ -167,6 +278,7 @@ export const NAV = [
   ['about', 'About'],
   ['skills', 'Skills'],
   ['journey', 'Journey'],
+  ['lab', 'Lab'],
   ['work', 'Work'],
   ['contact', 'Contact'],
 ];
@@ -184,7 +296,7 @@ export function TopBar({ onOpenResume }) {
 
   return (
     <header className="rr-top">
-      <a href="#intro" className="rr-pill rr-brand" onClick={(e) => go(e, 'intro')}>
+      <a href={pathOf('intro')} className="rr-pill rr-brand" onClick={(e) => go(e, 'intro')}>
         <span className="rr-brand-mark" aria-hidden="true">[ct]</span>
         <span>Chirag Tank</span>
       </a>
@@ -193,7 +305,7 @@ export function TopBar({ onOpenResume }) {
         {NAV.map(([id, label], i) => (
           <a
             key={id}
-            href={`#${id}`}
+            href={pathOf(id)}
             onClick={(e) => go(e, id)}
             className={active === id ? 'is-active' : ''}
             aria-current={active === id ? 'true' : undefined}
@@ -236,7 +348,7 @@ export function TopBar({ onOpenResume }) {
             aria-label="Sections"
           >
             {NAV.map(([id, label], i) => (
-              <a key={id} href={`#${id}`} onClick={(e) => go(e, id)}>
+              <a key={id} href={pathOf(id)} onClick={(e) => go(e, id)}>
                 <span className="rr-nav-num">{String(i + 1).padStart(2, '0')}</span>
                 {label}
               </a>
@@ -280,18 +392,22 @@ export function ZoneRail() {
 }
 
 /* --------------------------------------------------------------------------
-   Chapter rail (bottom): stops inside the pinned Journey and Work sections.
+   Chapter rail (bottom): stops inside the pinned Journey, Lab and Work sections.
    -------------------------------------------------------------------------- */
+// A set can list its chapters per lab (`byLab`) when the section has tabs.
+const selLab = (s) => s.lab;
 export function ChapterRail({ sets }) {
   const section = useRoom(selSection);
   const chapter = useRoom(selChapter);
   const pinned = useRoom(selPinned);
-  const set = pinned ? sets[section] : null;
+  const lab = useRoom(selLab);
+  const raw = pinned ? sets[section] : null;
+  const set = raw && raw.byLab ? { label: raw.label, items: raw.byLab[lab] || [] } : raw;
   return (
     <AnimatePresence>
       {set && (
         <motion.nav
-          key={section}
+          key={raw.byLab ? `${section}-${lab}` : section}
           className="rr-chapters"
           aria-label={`${set.label} chapters`}
           initial={{ opacity: 0, y: 16 }}
@@ -356,10 +472,16 @@ export function SkillCloud({ categories }) {
 /* --------------------------------------------------------------------------
    Cursor: React Bits' Target Cursor. Corner brackets snap around links,
    buttons and fields (label from [data-cursor]), and open into a lens with a
-   hint over the particle figure. Colour follows the page tone.
+   hint over the particle figure. Colour follows the page tone and palette.
    -------------------------------------------------------------------------- */
 const selTone = (s) => s.tone;
 export function Cursor() {
   const tone = useRoom(selTone);
-  return <TargetCursor cursorColor={tone === 'paper' ? '#16181d' : '#ece9e3'} cursorColorOnTarget="#ff6b35" />;
+  // Cream on ink; ink on paper and on the red sections, where the target turns cream.
+  return (
+    <TargetCursor
+      cursorColor={tone === 'ink' ? PAPER : INK}
+      cursorColorOnTarget={tone === 'stamp' ? PAPER : STAMP}
+    />
+  );
 }

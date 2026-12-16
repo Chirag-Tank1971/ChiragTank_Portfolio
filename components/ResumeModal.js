@@ -151,7 +151,7 @@ export default function ResumeModal({ isOpen, onClose }) {
   const goToContact = () => {
     onClose();
     if (router.pathname !== '/') {
-      router.push('/#contact');
+      router.push('/contact');
       return;
     }
     // wait for the modal to unmount and the page to be scrollable again
@@ -163,7 +163,6 @@ export default function ResumeModal({ isOpen, onClose }) {
       } else {
         el.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
-      window.history.replaceState(null, '', '#contact');
     }, 350);
   };
 

@@ -45,7 +45,7 @@ npm start
 ```
 ├── components/
 │   ├── room/            # "Reading Room" site: WebGL particle stage, sections, chrome, contact form
-│   ├── reactbits/       # Adapted React Bits components (Dither Veil, Noise, Target Cursor)
+│   ├── reactbits/       # Adapted React Bits components (Noise, Target Cursor)
 │   ├── ResumeModal.js
 │   ├── SentAnimation.js
 │   └── SmoothScroll.js  # Lenis smooth scrolling
@@ -66,7 +66,6 @@ npm start
 
 - **Next.js 16** and **React 19**
 - **three.js** with **@react-three/fiber** for the particle stage
-- **ogl** for the Dither Veil shader
 - **framer-motion** for transitions, **Lenis** for smooth scrolling
 - Plain CSS, no framework
 

@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import dynamic from 'next/dynamic';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { roomStore } from '../../lib/roomStore';
+import { roomStore, labBoxes } from '../../lib/roomStore';
+import { LAB_REGIONS, LAB_RECORD, LABS, labById } from '../../lib/lab';
 import { EMAIL, PHONE, SOCIALS, STATS, SKILLS, SKILL_BLURBS, JOURNEY, PROJECTS } from '../../lib/content';
 import { Scramble, Roll, Reveal, Lines } from './fx';
 import { useRoom, scrollToId, scrollToChapter } from './chrome';
 import ContactForm from './ContactForm';
-
-// React Bits "Dither Veil" (WebGL via ogl): client-only and code-split.
-const DitherVeil = dynamic(() => import('../reactbits/DitherVeil'), { ssr: false });
 
 const ease = [0.16, 1, 0.3, 1];
 const selChapter = (s) => s.chapter;
@@ -277,6 +274,253 @@ export function Journey() {
   );
 }
 
+/* ----------------------------------------------------------------- Lab */
+// Tabs of step-by-step demos (lib/lab.js LABS). Scrolling steps through the
+// open lab; each step has its own particle shape (`${prefix}${step}`).
+// Document OCR: the page is drawn by the particles (shape d0) and the
+// detection boxes are DOM nodes the stage pins onto its regions every frame.
+const READ_MS = 620;
+
+function LabConsole({ step, read }) {
+  if (step === 0) {
+    return (
+      <dl className="rr-lab-kv">
+        <div><dt>input</dt><dd>1 scanned page</dd></div>
+        <div><dt>scripts</dt><dd>Devanagari, Urdu (Naskh)</dd></div>
+        <div><dt>marks</dt><dd>seal, signature</dd></div>
+        <div><dt>status</dt><dd className="rr-lab-wait">waiting for detection</dd></div>
+      </dl>
+    );
+  }
+  if (step === 1) {
+    return (
+      <ol className="rr-lab-rows">
+        {LAB_REGIONS.map((r, k) => (
+          <li key={r.id} style={{ animationDelay: `${k * 90}ms` }}>
+            <span className="rr-lab-id">{r.id}</span>
+            <span>{r.kind}</span>
+            <span className="rr-faint">{r.text ? r.lang : 'image'}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  if (step === 2) {
+    return (
+      <ol className="rr-lab-rows rr-lab-read">
+        {LAB_REGIONS.map((r, k) => (
+          <li key={r.id} className={k < read ? 'is-done' : k === read ? 'is-now' : ''}>
+            <span className="rr-lab-id">{r.id}</span>
+            {k < read ? (
+              r.text ? (
+                <span lang={r.lang} dir={r.lang === 'ur' ? 'rtl' : undefined} className="rr-lab-text">{r.text}</span>
+              ) : (
+                <span className="rr-faint">[{r.kind} detected]</span>
+              )
+            ) : (
+              <span className="rr-faint">{k === read ? 'reading…' : 'queued'}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <pre className="rr-lab-json" aria-label="Structured record">
+      <span className="rr-faint">{'{'}</span>
+      {LAB_RECORD.map(([k, v], i) => (
+        <span key={k} className="rr-lab-json-row" style={{ animationDelay: `${i * 70}ms` }}>
+          {'  '}<span className="rr-lab-key">&quot;{k}&quot;</span>: {typeof v === 'string'
+            ? <span className="rr-lab-str">&quot;{v}&quot;</span>
+            : <span className="rr-lab-num">{String(v)}</span>}
+          {i < LAB_RECORD.length - 1 ? ',' : ''}
+        </span>
+      ))}
+      <span className="rr-faint">{'}'}</span>
+    </pre>
+  );
+}
+
+/* Output panel for the project labs: key/values, a log, or a JSON result. */
+function StepConsole({ out }) {
+  if (out.kv) {
+    return (
+      <dl className="rr-lab-kv">
+        {out.kv.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+    );
+  }
+  if (out.log) {
+    return (
+      <ol className="rr-lab-rows rr-lab-log">
+        {out.log.map(([tag, text, meta], k) => (
+          <li key={tag + text} style={{ animationDelay: `${k * 260}ms` }}>
+            <span className="rr-lab-id">{tag}</span>
+            <span>{text}</span>
+            <span className="rr-faint">{meta}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <pre className="rr-lab-json" aria-label="Result">
+      <span className="rr-faint">{'{'}</span>
+      {out.json.map(([k, v], i) => (
+        <span key={k} className="rr-lab-json-row" style={{ animationDelay: `${i * 70}ms` }}>
+          {'  '}<span className="rr-lab-key">&quot;{k}&quot;</span>: {typeof v === 'string'
+            ? <span className="rr-lab-str">&quot;{v}&quot;</span>
+            : <span className="rr-lab-num">{String(v)}</span>}
+          {i < out.json.length - 1 ? ',' : ''}
+        </span>
+      ))}
+      <span className="rr-faint">{'}'}</span>
+    </pre>
+  );
+}
+
+const selLab = (s) => s.lab;
+
+export function Lab() {
+  const chapter = useRoom(selChapter);
+  const section = useRoom(selSection);
+  const labId = useRoom(selLab);
+  const reduce = useReducedMotion();
+  const lab = labById(labId);
+  const ocr = lab.id === 'ocr';
+  const active = section === 'lab';
+  const step = active ? Math.min(chapter, lab.steps.length - 1) : 0;
+  const [reading, setReading] = useState(0);
+
+  // OCR stage 3 reads the regions one after another.
+  useEffect(() => {
+    if (!ocr || !active || step !== 2) return undefined;
+    let n = 0;
+    const id = setInterval(() => {
+      n += 1;
+      setReading(n);
+      if (n >= LAB_REGIONS.length) clearInterval(id);
+    }, reduce ? 40 : READ_MS);
+    return () => {
+      clearInterval(id);
+      setReading(0);
+    };
+  }, [ocr, active, step, reduce]);
+
+  // A new tab changes the section's shape prefix and height: let the scroll
+  // director re-read it.
+  useEffect(() => {
+    window.dispatchEvent(new Event('scroll'));
+  }, [labId]);
+
+  const openLab = (id) => {
+    if (id === labId) return;
+    roomStore.set({ lab: id });
+    requestAnimationFrame(() => scrollToChapter('lab', 0));
+  };
+
+  const read = step > 2 ? LAB_REGIONS.length : step === 2 ? reading : 0;
+  const s = lab.steps[step];
+  const total = String(lab.steps.length).padStart(2, '0');
+
+  return (
+    <section
+      id="lab"
+      className="rr-pinned rr-lab"
+      style={{ height: `${lab.steps.length * 90 + 20}vh` }}
+      data-room
+      data-chapters={lab.steps.length}
+      data-prefix={lab.prefix}
+      data-tone="ink"
+      data-zone="The lab"
+      data-section="lab"
+    >
+      <div className="rr-pin">
+        <div className="rr-wrap rr-lab-grid">
+          <div className="rr-lab-copy">
+            <Scramble as="p" className="rr-kicker" text="05 — The lab" />
+            <div className="rr-lab-tabs" role="tablist" aria-label="Labs">
+              {LABS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={l.id === lab.id}
+                  className={`rr-lab-tab ${l.id === lab.id ? 'is-active' : ''}`}
+                  onClick={() => openLab(l.id)}
+                >
+                  {l.tab}
+                </button>
+              ))}
+            </div>
+            <Lines key={lab.id} lines={lab.title} className="rr-h2 rr-lab-title" trigger={active} />
+
+            <ol className="rr-lab-steps" aria-label="Steps">
+              {lab.steps.map((st, k) => (
+                <li key={st.title}>
+                  <button
+                    type="button"
+                    className={k === step ? 'is-active' : k < step ? 'is-past' : ''}
+                    aria-current={k === step ? 'step' : undefined}
+                    onClick={() => scrollToChapter('lab', k)}
+                  >
+                    <span className="rr-mono">{String(k + 1).padStart(2, '0')}</span>
+                    {st.title}
+                  </button>
+                </li>
+              ))}
+            </ol>
+
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={`${lab.id}-${step}`}
+                className="rr-body rr-lab-desc"
+                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
+                transition={{ duration: 0.45, ease }}
+              >
+                {s.text}
+              </motion.p>
+            </AnimatePresence>
+
+            <div className="rr-lab-console" aria-live="polite">
+              <p className="rr-lab-console-head rr-mono">
+                <span>{lab.panel}</span>
+                <span className="rr-faint">step {String(step + 1).padStart(2, '0')} / {total}</span>
+              </p>
+              {ocr ? <LabConsole step={step} read={read} /> : <StepConsole key={`${lab.id}-${step}`} out={s.out} />}
+            </div>
+
+            <p className="rr-mono rr-faint rr-lab-note">{lab.note}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* OCR detection boxes, pinned onto the particle page by the stage. */}
+      {ocr && (
+        <div className="rr-lab-boxes" aria-hidden="true">
+          {LAB_REGIONS.map((r, k) => (
+            <div
+              key={r.id}
+              className={`rr-lab-box rr-lab-box-${r.kind} ${step >= 1 ? 'is-found' : ''} ${step === 2 && k < read ? 'is-read' : ''} ${step === 2 && k === read ? 'is-reading' : ''}`}
+              style={{ transitionDelay: step === 1 ? `${k * 90}ms` : '0ms' }}
+              ref={(el) => {
+                if (el) labBoxes.set(k, el);
+                else labBoxes.delete(k);
+              }}
+            >
+              <span className="rr-lab-tag">{r.id} · {r.kind}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ------------------------------------------------------------------- Work */
 export function Work() {
   const chapter = useRoom(selChapter);
@@ -305,7 +549,7 @@ export function Work() {
       <div className="rr-pin">
         <div className="rr-wrap rr-work-grid" data-side={side}>
           <motion.div layout="position" transition={slide} className="rr-work-label">
-            <Scramble as="p" className="rr-kicker" text="05 — Selected work" />
+            <Scramble as="p" className="rr-kicker" text="06 — Selected work" />
             <p className="rr-work-count rr-mono">
               <Roll key={i} text={String(i + 1).padStart(2, '0')} trigger /> / {String(PROJECTS.length).padStart(2, '0')}
             </p>
@@ -330,9 +574,6 @@ export function Work() {
             >
               <Link href={p.link} className="rr-screen" data-cursor="Read" aria-label={`${p.title} case study`}>
                 <Image src={p.image} alt={`${p.title} screenshot`} width={1400} height={640} />
-                {/* The screenshot as a 1-bit "scan"; the cursor restores it. */}
-                <DitherVeil src={p.image} className="rr-veil" />
-                <span className="rr-veil-tag rr-mono" aria-hidden="true">Scan · hover to restore</span>
                 <span className="rr-screen-glow" aria-hidden="true" />
               </Link>
               <p className="rr-mono rr-faint">{p.kind}</p>
@@ -373,12 +614,12 @@ export function Contact({ onOpenResume }) {
       className="rr-section rr-contact"
       data-room
       data-scene="brackets"
-      data-tone="ink"
+      data-tone="stamp"
       data-zone="Post room"
       data-section="contact"
     >
       <div className="rr-contact-hero">
-        <Scramble as="p" className="rr-kicker" text="06 — Contact" />
+        <Scramble as="p" className="rr-kicker" text="07 — Contact" />
         <Lines lines={['Have a record to read', 'or a product to build?']} className="rr-h1 rr-center" />
         <Reveal>
           <p className="rr-lede rr-center">

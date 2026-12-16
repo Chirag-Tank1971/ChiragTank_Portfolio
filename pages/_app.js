@@ -4,6 +4,7 @@ import '../styles/room.css';
 import '../styles/reactbits.css';
 import Head from 'next/head';
 import SmoothScroll from '../components/SmoothScroll';
+import SocialMeta from '../components/SocialMeta';
 
 export default function App({ Component, pageProps }) {
   return (
@@ -20,6 +21,11 @@ export default function App({ Component, pageProps }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </Head>
+      <SocialMeta
+        title="Chirag Tank | Full Stack Developer"
+        description="Full-stack developer (MERN, ASP.NET Core, Python) teaching machines to read old Hindi, Urdu and Kaithi records with OCR and vision-language models."
+        image="/og/home.png"
+      />
       <SmoothScroll>
         <Component {...pageProps} />
       </SmoothScroll>

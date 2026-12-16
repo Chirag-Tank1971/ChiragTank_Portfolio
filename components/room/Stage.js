@@ -5,13 +5,23 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { roomStore, skillLabels } from '../../lib/roomStore';
+import { roomStore, skillLabels, labBoxes } from '../../lib/roomStore';
+import { LAB_REGIONS, LAB_FONTS } from '../../lib/lab';
+import { NAME_GLYPHS, NAME_WIDTH } from '../../lib/nameGlyphs';
+import { DEFAULT_PALETTE, paletteOf } from '../../lib/palette';
 import {
   portraitShape,
   textShape,
   pageShape,
   chipShape,
   seatsShape,
+  hallPickShape,
+  holdShape,
+  syncShape,
+  ticketShape,
+  productGridShape,
+  cartAddShape,
+  storeSyncShape,
   graphShape,
   candlesShape,
   bagShape,
@@ -23,16 +33,30 @@ import {
   cloudShape,
   scatterShape,
   bracketsShape,
+  docShape,
 } from '../../lib/shapes';
 
 /* --------------------------------------------------------------------------
-   Palette for the two tones the page moves between.
+   Colours: one palette per tone (lib/palette.js), converted to THREE colours
+   once and cached. Everything in the scene eases toward the active one.
    -------------------------------------------------------------------------- */
-const TONES = {
-  ink: { bg: new THREE.Color('#0b0c0f'), dot: new THREE.Color('#ece9e3'), line: new THREE.Color('#2a2d35') },
-  paper: { bg: new THREE.Color('#ecebe5'), dot: new THREE.Color('#16181d'), line: new THREE.Color('#c9c8c0') },
-};
-const ACCENT = new THREE.Color('#ff6b35');
+const PAL_CACHE = {};
+function pal(key) {
+  if (!PAL_CACHE[key]) {
+    const p = paletteOf(key);
+    const bg = new THREE.Color(p.bg);
+    const dot = new THREE.Color(p.dot);
+    PAL_CACHE[key] = {
+      bg,
+      a: new THREE.Color(p.a),
+      dot,
+      // corridor lines: a faint step from the background toward the dots
+      line: bg.clone().lerp(dot, p.tone === 'stamp' ? 0.22 : 0.13),
+    };
+  }
+  return PAL_CACHE[key];
+}
+const START = pal(DEFAULT_PALETTE);
 
 /* Where the particle object sits for each shape: x, y, scale (desktop). */
 const LAYOUT = {
@@ -66,6 +90,23 @@ const LAYOUT = {
   c1: [1.85, 0.05, 0.8],
   c2: [1.85, 0.05, 0.8],
   c3: [1.85, 0.05, 0.78],
+  // Document lab: the sample page, then the record it becomes.
+  d0: [1.75, 0, 1],
+  d3: [1.75, 0.05, 0.66],
+  // TaskFlow lab: request → cache → Gemini → routing
+  t0: [1.75, 0.05, 0.62],
+  t1: [1.75, 0, 0.9],
+  t2: [1.75, 0, 0.92],
+  t3: [1.75, 0.05, 0.8],
+  // Kursi lab: pick → hold → sync → booked ticket
+  k0: [1.75, 0.05, 0.85],
+  k1: [1.75, 0, 0.8],
+  k2: [1.75, 0.05, 0.85],
+  k3: [1.75, 0.05, 0.78],
+  // SwiftMart lab: product grid → cart → one shared store
+  m0: [1.75, 0.12, 0.8],
+  m1: [1.75, 0.05, 0.82],
+  m2: [1.75, 0.05, 0.85],
   brackets: [0, 0.15, 1],
 };
 const NO_PEDESTAL = new Set(['scatter', 'brackets', 's0', 's1', 's2', 's3', 's4', 's5']);
@@ -74,7 +115,10 @@ const SPINS = /^s\d$/; // shapes that turn slowly on their own
 const ABOUT_CYCLE = ['a0', 'a1', 'a2', 'a3'];
 const ABOUT_STEP = 2; // seconds per figure
 // Shapes drawn from web fonts: generated only once the fonts have loaded.
-const TEXT_SHAPES = new Set(['j0', 'j1', 'j2', 'j3', 'j4', 'a1', 'a3']);
+const TEXT_SHAPES = new Set(['j0', 'j1', 'j2', 'j3', 'j4', 'a1', 'a3', 'd0', 'd3', 't0', 'k3', 'm1', 'm2']);
+// OCR lab stages 1-3 all show the same page; only the boxes over it change.
+// Every other lab step has a figure of its own.
+const SAME_AS = { d1: 'd0', d2: 'd0' };
 
 const GLYPH_FONT = "700 300px 'Archivo', 'Noto Serif Devanagari', 'Segoe UI', sans-serif";
 const GENERATORS = {
@@ -102,6 +146,19 @@ const GENERATORS = {
   c1: (N) => graphShape(N),
   c2: (N) => candlesShape(N),
   c3: (N) => bagShape(N),
+  d0: (N) => docShape(N, LAB_REGIONS, LAB_FONTS),
+  d3: (N) => textShape('{ }', "700 300px 'JetBrains Mono', monospace", N, { seed: 131 }),
+  t0: (N) => textShape('POST', "700 300px 'JetBrains Mono', monospace", N, { seed: 141 }),
+  t1: (N) => databaseShape(N),
+  t2: (N) => neuralShape(N),
+  t3: (N) => graphShape(N),
+  k0: (N) => hallPickShape(N),
+  k1: (N) => holdShape(N),
+  k2: (N) => syncShape(N),
+  k3: (N) => ticketShape(N),
+  m0: (N) => productGridShape(N),
+  m1: (N) => cartAddShape(N),
+  m2: (N) => storeSyncShape(N),
   brackets: (N) => bracketsShape(N),
 };
 
@@ -127,6 +184,7 @@ const vertex = /* glsl */ `
   varying float vScan;
   varying float vAlpha;
   varying float vGlow;
+  varying float vPick; // per-dot random, picks the dots printed in the accent
 
   // Pointer interaction, all in screen space (NDC, x corrected by aspect).
   uniform vec2 uMouse;
@@ -191,6 +249,7 @@ const vertex = /* glsl */ `
 
     float d = abs(p.y - uScanY);
     vScan = uScanOn * smoothstep(0.06, 0.0, d);
+    vPick = aRand.z;
 
     float shade = mix(aShade.x, aShade.y, m);
     vec4 col = mix(aColA, aColB, m);
@@ -203,20 +262,27 @@ const vertex = /* glsl */ `
 `;
 
 const fragment = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uAccent;
+  uniform vec3 uColor;  // main dot colour
+  uniform vec3 uAccent; // seal red (ink on the red sections)
   varying float vScan;
   varying float vAlpha;
   varying vec3 vColor;
   varying float vColorAmt;
   varying float vGlow;
+  varying float vPick;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float r = length(c);
     if (r > 0.5) discard;
     float a = smoothstep(0.5, 0.2, r) * vAlpha;
-    vec3 base = mix(uColor, vColor, vColorAmt);
-    // Touched dots warm toward the accent; the scan beam is full accent.
+    // Two-colour print: about one dot in six is in the accent.
+    vec3 base = mix(uColor, uAccent, step(0.84, vPick));
+    // Photo shapes (the portrait) print as a duotone: shadows in the accent,
+    // highlights in the main colour, so the face keeps its detail.
+    float lum = dot(vColor, vec3(0.299, 0.587, 0.114));
+    vec3 duo = mix(uAccent, uColor, smoothstep(0.55, 0.92, lum));
+    base = mix(base, duo, vColorAmt);
+    // Touched dots and the scan beam turn to the accent.
     base = mix(base, uAccent, vGlow * 0.75);
     gl_FragColor = vec4(mix(base, uAccent, vScan), a);
   }
@@ -259,6 +325,8 @@ function useShapeCache(N) {
       "700 100px 'Archivo'",
       "700 100px 'JetBrains Mono'",
       "600 100px 'Noto Serif Devanagari'",
+      "500 100px 'Noto Serif Devanagari'",
+      "500 100px 'Noto Naskh Arabic'",
     ].map((f) => document.fonts.load(f).catch(() => null));
     Promise.all(fontLoads)
       .then(() => document.fonts.ready)
@@ -282,9 +350,49 @@ function useShapeCache(N) {
   }, [N]);
 }
 
+/* --------------------------------------------------------------------------
+   The name in solid 3D letters (Archivo, extruded), standing on the pedestal
+   under the portrait. Built once from the outlines in lib/nameGlyphs.js.
+   -------------------------------------------------------------------------- */
+const NAME_SCALE = 2.9 / NAME_WIDTH; // the word spans ~2.9 units at scale 1
+
+function useNameMark() {
+  return useMemo(() => {
+    const shapes = [];
+    for (const ops of NAME_GLYPHS) {
+      const sp = new THREE.ShapePath();
+      for (const o of ops) {
+        if (o[0] === 'M') sp.moveTo(o[1], o[2]);
+        else if (o[0] === 'L') sp.lineTo(o[1], o[2]);
+        else if (o[0] === 'Q') sp.quadraticCurveTo(o[1], o[2], o[3], o[4]);
+        else if (o[0] === 'C') sp.bezierCurveTo(o[1], o[2], o[3], o[4], o[5], o[6]);
+      }
+      shapes.push(...sp.toShapes(true));
+    }
+    const geometry = new THREE.ExtrudeGeometry(shapes, {
+      depth: 0.22,
+      curveSegments: 6,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.014,
+      bevelSegments: 3,
+    });
+    geometry.translate(-NAME_WIDTH / 2, 0, -0.11);
+    // [front and back faces, extruded sides]
+    const materials = [
+      new THREE.MeshStandardMaterial({ color: '#efe8d8', roughness: 0.42, metalness: 0.15, transparent: true, opacity: 0 }),
+      new THREE.MeshStandardMaterial({ color: START.a.clone(), roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0 }),
+    ];
+    return { geometry, materials };
+  }, []);
+}
+
 function Particles({ N, reduced, pointer }) {
   const group = useRef();
   const pedestal = useRef();
+  const nameRef = useRef();
+  const nameMark = useNameMark();
+  const nameFade = useRef(0);
   const shapes = useShapeCache(N);
   const { camera, size } = useThree();
 
@@ -318,8 +426,8 @@ function Particles({ N, reduced, pointer }) {
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 1.75) },
         uScanY: { value: 0 },
         uScanOn: { value: reduced ? 0 : 1 },
-        uColor: { value: TONES.ink.dot.clone() },
-        uAccent: { value: ACCENT.clone() },
+        uColor: { value: START.dot.clone() },
+        uAccent: { value: START.a.clone() },
         uMouse: { value: new THREE.Vector2(0, 0) },
         uAspect: { value: 1 },
         uHover: { value: 0 },
@@ -343,6 +451,11 @@ function Particles({ N, reduced, pointer }) {
     material.dispose();
   }, [geometry, material]);
 
+  useEffect(() => () => {
+    nameMark.geometry.dispose();
+    nameMark.materials.forEach((m) => m.dispose());
+  }, [nameMark]);
+
   useFrame((state, dt) => {
     const st = roomStore.get();
     const u = material.uniforms;
@@ -363,6 +476,7 @@ function Particles({ N, reduced, pointer }) {
     } else {
       cycle.start = -1;
     }
+    want = SAME_AS[want] || want;
     if (want !== morph.shape) {
       const pts = shapes.get(want);
       if (pts) {
@@ -407,16 +521,20 @@ function Particles({ N, reduced, pointer }) {
     const ph = (u.uTime.value % period) / period;
     u.uScanY.value = 1.9 - ph * 3.8;
 
-    // ---- tone ----
-    const tone = TONES[st.tone] || TONES.ink;
-    u.uColor.value.lerp(tone.dot, 1 - Math.pow(0.02, delta));
+    // ---- colours ----
+    const tone = pal(st.tone);
+    const kc = 1 - Math.pow(0.02, delta);
+    u.uColor.value.lerp(tone.dot, kc);
+    u.uAccent.value.lerp(tone.a, kc);
 
     // ---- layout per shape (mobile: centred and smaller) ----
     const mobile = size.width < 760;
     const [lx, ly, ls] = LAYOUT[want] || [0, 0, 1];
     let tx = mobile ? 0 : lx;
-    const ty = mobile ? (want === 'brackets' ? 0.2 : 0.75) : ly;
-    let tsc = mobile ? ls * (want === 'brackets' ? 0.42 : 0.62) : ls;
+    // On phones the lab page is tall, so it sits higher and smaller.
+    const labShape = /^[dtkm]\d$/.test(want);
+    const ty = mobile ? (want === 'brackets' ? 0.2 : labShape ? 1.1 : 0.75) : ly;
+    let tsc = mobile ? ls * (want === 'brackets' ? 0.42 : labShape ? 0.46 : 0.62) : ls;
     if (!mobile && /^[pc]\d$/.test(want)) {
       // Project objects sit centred in the half of the screen the card leaves
       // free, and shrink on narrower windows so they never run into the card.
@@ -457,8 +575,9 @@ function Particles({ N, reduced, pointer }) {
     }
     const spin = sm.spin;
     // The portrait turns less so the face stays readable from the side.
-    const prY = reduced ? 0 : pointer.current.x * (want === 'portrait' ? 0.2 : 0.38);
-    const prX = reduced ? 0 : -pointer.current.y * 0.12;
+    // The portrait and the lab page turn less so they stay readable.
+    const prY = reduced ? 0 : pointer.current.x * (want === 'portrait' ? 0.2 : want === 'd0' ? 0.14 : 0.38);
+    const prX = reduced ? 0 : -pointer.current.y * (want === 'd0' ? 0.06 : 0.12);
     sm.rotY += (prY - sm.rotY) * k;
     sm.rotX += (prX - sm.rotX) * k;
 
@@ -506,6 +625,51 @@ function Particles({ N, reduced, pointer }) {
       });
     }
 
+    // ---- the name, standing on the pedestal in front of the portrait ----
+    if (nameRef.current) {
+      // Phones stack the intro copy under the portrait, so the name stays off.
+      const showName = !mobile && want === 'portrait' && morph.shape === 'portrait' && morph.mix > 0.55;
+      nameFade.current += ((showName ? 1 : 0) - nameFade.current) * (1 - Math.pow(0.04, delta));
+      const f = nameFade.current;
+      const nm = nameRef.current;
+      nm.visible = f > 0.01;
+      if (nm.visible) {
+        const bob = reduced ? 0 : Math.sin(t * 0.8) * 0.015;
+        nm.position.set(sm.x, sm.y - 1.4 * sm.s + bob + (1 - f) * -0.25, camera.position.z - 7 + 0.95 * sm.s);
+        nm.scale.setScalar(NAME_SCALE * sm.s);
+        nm.rotation.set(sm.rotX * 0.5 - 0.06, sm.rotY * 0.7, 0);
+        nameMark.materials.forEach((m) => {
+          m.opacity = f;
+        });
+        nameMark.materials[1].color.lerp(tone.a, k);
+      }
+    }
+
+    // ---- document lab: pin the detection boxes onto the page's regions ----
+    if (labBoxes.size) {
+      const regions = st.section === 'lab' ? shapes.get('d0')?.regions : null;
+      const live = !!regions && morph.shape === 'd0' && morph.mix > 0.8 && (st.shape === 'd1' || st.shape === 'd2');
+      labBoxes.forEach((el, idx) => {
+        if (el.dataset.live !== (live ? '1' : '0')) el.dataset.live = live ? '1' : '0';
+        const r = regions && regions[idx];
+        if (!r) return;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let c = 0; c < 4; c++) {
+          tmp.set(c & 1 ? r[2] : r[0], c & 2 ? r[3] : r[1], 0);
+          tmp.applyEuler(g.rotation).multiplyScalar(sm.s).add(g.position).project(camera);
+          const sx = (tmp.x * 0.5 + 0.5) * size.width;
+          const sy = (-tmp.y * 0.5 + 0.5) * size.height;
+          if (sx < x0) x0 = sx;
+          if (sx > x1) x1 = sx;
+          if (sy < y0) y0 = sy;
+          if (sy > y1) y1 = sy;
+        }
+        el.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
+        el.style.width = `${(x1 - x0).toFixed(1)}px`;
+        el.style.height = `${(y1 - y0).toFixed(1)}px`;
+      });
+    }
+
     // ---- skill labels orbit the skill object (projected DOM nodes) ----
     const showLabels = st.section === 'skills' && !mobile;
     let i = 0;
@@ -537,6 +701,9 @@ function Particles({ N, reduced, pointer }) {
   return (
     <>
       <points ref={group} geometry={geometry} material={material} frustumCulled={false} />
+      <group ref={nameRef} visible={false}>
+        <mesh geometry={nameMark.geometry} material={nameMark.materials} />
+      </group>
       <group ref={pedestal}>
         {[1.95, 1.5, 1.0].map((r, idx) => (
           <lineLoop key={r} rotation={[-Math.PI / 2, 0, 0]} userData={{ base: idx === 0 ? 0.55 : 0.28 }}>
@@ -592,13 +759,13 @@ function Corridor() {
   }, []);
 
   useFrame((_, dt) => {
-    const tone = TONES[roomStore.get().tone] || TONES.ink;
+    const tone = pal(roomStore.get().tone);
     lines.current.material.color.lerp(tone.line, 1 - Math.pow(0.02, Math.min(dt, 0.05)));
   });
 
   return (
     <lineSegments ref={lines} geometry={geometry}>
-      <lineBasicMaterial color="#2a2d35" fog />
+      <lineBasicMaterial color={START.line} fog />
     </lineSegments>
   );
 }
@@ -607,8 +774,8 @@ function Rig({ reduced }) {
   const { camera, scene, gl } = useThree();
   const p = useRef(0);
   useMemo(() => {
-    scene.fog = new THREE.Fog(TONES.ink.bg.clone(), 6, 34);
-    gl.setClearColor(TONES.ink.bg);
+    scene.fog = new THREE.Fog(START.bg.clone(), 6, 34);
+    gl.setClearColor(START.bg);
   }, [scene, gl]);
   useFrame((_, dt) => {
     const st = roomStore.get();
@@ -616,7 +783,7 @@ function Rig({ reduced }) {
     p.current += (st.progress - p.current) * (reduced ? 1 : 1 - Math.pow(0.04, delta));
     camera.position.z = 8 - p.current * (CORRIDOR_LEN - 22);
     camera.position.y = 0.15;
-    const tone = TONES[st.tone] || TONES.ink;
+    const tone = pal(st.tone);
     const k = 1 - Math.pow(0.03, delta);
     scene.fog.color.lerp(tone.bg, k);
     const c = new THREE.Color();
@@ -708,6 +875,9 @@ export default function Stage() {
         camera={{ fov: 40, near: 0.1, far: 60, position: [0, 0.15, 8] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
+        <ambientLight intensity={0.7} />
+        <directionalLight position={[-3, 4, 6]} intensity={2.2} />
+        <directionalLight position={[4, -1, 3]} intensity={0.4} color="#ffd8c8" />
         <Rig reduced={reduced} />
         <Corridor />
         <Particles N={N} reduced={reduced} pointer={pointer} />

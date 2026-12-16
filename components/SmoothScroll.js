@@ -50,7 +50,6 @@ export default function SmoothScroll({ children }) {
       } else {
         target.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
-      window.history.replaceState(null, '', `#${id}`);
     };
     document.addEventListener('click', onClick);
 

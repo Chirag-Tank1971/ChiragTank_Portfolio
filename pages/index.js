@@ -1,17 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import ResumeModal from '../components/ResumeModal';
-import { roomStore } from '../lib/roomStore';
 import { SKILLS, JOURNEY, PROJECTS } from '../lib/content';
-import { useDirector, Preloader, TopBar, ZoneRail, ChapterRail, SkillCloud, Cursor } from '../components/room/chrome';
+import { LABS } from '../lib/lab';
+import {
+  useDirector,
+  usePalette,
+  useSectionUrl,
+  Preloader,
+  TopBar,
+  ZoneRail,
+  ChapterRail,
+  SkillCloud,
+  Cursor,
+} from '../components/room/chrome';
 import Noise from '../components/reactbits/Noise';
-import { Intro, Approach, About, Skills, Journey, Work, Contact } from '../components/room/Sections';
+import { Intro, Approach, About, Skills, Journey, Lab, Work, Contact } from '../components/room/Sections';
 
 // The WebGL stage is client-only and loads after the page shell.
 const Stage = dynamic(() => import('../components/room/Stage'), { ssr: false });
 
 const CHAPTER_SETS = {
   journey: { label: 'Journey', items: JOURNEY.map((j) => ({ top: j.rail[0], bottom: j.rail[1] })) },
+  lab: {
+    label: 'Lab',
+    byLab: Object.fromEntries(
+      LABS.map((l) => [l.id, l.steps.map((s, i) => ({ top: String(i + 1).padStart(2, '0'), bottom: s.rail }))])
+    ),
+  },
   work: { label: 'Work', items: PROJECTS.map((p) => ({ top: p.rail[0], bottom: p.rail[1] })) },
 };
 
@@ -21,15 +37,10 @@ export default function Home() {
   const openResume = () => setResumeOpen(true);
 
   useDirector();
-
-  // Mirror the scene tone onto the page so DOM colours fade with the 3D.
-  useEffect(
-    () =>
-      roomStore.subscribe((s) => {
-        if (root.current && root.current.dataset.tone !== s.tone) root.current.dataset.tone = s.tone;
-      }),
-    []
-  );
+  // Mirror the scene tone and its colours onto the page.
+  usePalette();
+  // Keep the address bar on the current section (/work, /lab, ...).
+  useSectionUrl();
 
   return (
     <>
@@ -50,6 +61,7 @@ export default function Home() {
           <About />
           <Skills />
           <Journey />
+          <Lab />
           <Work />
           <Contact onOpenResume={openResume} />
         </main>

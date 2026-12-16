@@ -93,12 +93,14 @@ export function Reveal({ children, delay = 0, className, as = 'div' }) {
   );
 }
 
-/* Headline lines that rise from behind a mask. */
-export function Lines({ lines, as: Tag = 'h2', className }) {
+/* Headline lines that rise from behind a mask. `trigger` (optional) replaces
+   the in-view check, for headings inside pinned sections. */
+export function Lines({ lines, as: Tag = 'h2', className, trigger }) {
   const ref = useRef(null);
   const inView = useInView(ref);
+  const shown = trigger === undefined ? inView : trigger;
   return (
-    <Tag ref={ref} className={`rr-lines ${inView ? 'is-in' : ''} ${className || ''}`}>
+    <Tag ref={ref} className={`rr-lines ${shown ? 'is-in' : ''} ${className || ''}`}>
       {lines.map((l, i) => (
         <span key={i} className="rr-line-mask">
           <span className={`rr-line ${i > 0 ? 'rr-dim' : ''}`} style={{ transitionDelay: `${i * 90}ms` }}>
