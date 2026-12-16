@@ -4,6 +4,7 @@ import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
 import { paletteOf, INK, WHITE } from '../../lib/palette';
 import { StickerSheet } from './StickerName';
+import { StatusLabel, ResumeLabel } from './feedback';
 
 export const FOLIOS = 180;
 
@@ -322,12 +323,11 @@ export function TopBar({ onOpenResume }) {
       </nav>
 
       <div className="rr-top-right">
-        <span className="rr-pill rr-status">
-          <span className="rr-dot" aria-hidden="true" />
-          Open to full-time roles
-        </span>
+        <a href={pathOf('contact')} className="rr-pill rr-status" onClick={(e) => go(e, 'contact')}>
+          <StatusLabel />
+        </a>
         <button type="button" className="rr-pill rr-resume" onClick={onOpenResume}>
-          Résumé
+          <ResumeLabel />
         </button>
         <button
           type="button"

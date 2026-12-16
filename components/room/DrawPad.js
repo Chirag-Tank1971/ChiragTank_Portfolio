@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { roomStore } from '../../lib/roomStore';
+
+/* --------------------------------------------------------------------------
+   A small drawing pad in the hero. Whatever the visitor draws, the portrait's
+   particles reform into it each time the pen lifts (Stage reads
+   roomStore.drawing). Clearing or closing the pad brings the portrait back.
+   -------------------------------------------------------------------------- */
+
+const W = 560;
+const H = 360;
+let nextId = 1;
+
+function publish(canvas) {
+  // Hand the stage a copy, so later strokes do not change a shape mid-morph.
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  copy.getContext('2d').drawImage(canvas, 0, 0);
+  roomStore.set({ drawing: { id: nextId++, canvas: copy } });
+}
+
+function Pad({ onClose }) {
+  const ref = useRef(null);
+  const pen = useRef(null);
+  const timer = useRef(0);
+  const [empty, setEmpty] = useState(true);
+
+  useEffect(() => {
+    const t = timer;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t.current);
+      window.removeEventListener('keydown', onKey);
+      roomStore.set({ drawing: null });
+    };
+  }, [onClose]);
+
+  const at = (e) => {
+    const r = ref.current.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  };
+
+  const down = (e) => {
+    e.preventDefault();
+    try {
+      ref.current.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture is a nicety (strokes that leave the pad); drawing works without it.
+    }
+    const ctx = ref.current.getContext('2d');
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = '#1d1d1b';
+    const [x, y] = at(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 0.1, y);
+    ctx.stroke();
+    pen.current = [x, y];
+    clearTimeout(timer.current);
+    if (empty) setEmpty(false);
+  };
+
+  const move = (e) => {
+    if (!pen.current) return;
+    const ctx = ref.current.getContext('2d');
+    const [x, y] = at(e);
+    const [px, py] = pen.current;
+    // Midpoint smoothing keeps fast strokes round.
+    ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo((px + x) / 2, (py + y) / 2);
+    pen.current = [x, y];
+  };
+
+  const up = () => {
+    if (!pen.current) return;
+    pen.current = null;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => publish(ref.current), 250);
+  };
+
+  const clear = () => {
+    ref.current.getContext('2d').clearRect(0, 0, W, H);
+    clearTimeout(timer.current);
+    setEmpty(true);
+    roomStore.set({ drawing: null });
+  };
+
+  return (
+    <motion.div
+      className="rr-pad"
+      initial={{ opacity: 0, y: 10, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.18 } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+    >
+      <div className="rr-pad-head">
+        <span>Draw anything</span>
+        <span className="rr-faint">the dots copy it</span>
+      </div>
+      <div className="rr-pad-sheet">
+        <canvas
+          ref={ref}
+          width={W}
+          height={H}
+          className="rr-pad-canvas"
+          aria-label="Drawing pad: whatever you draw, the particles beside it reform into"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+        />
+        {empty && <span className="rr-pad-ghost" lang="hi" aria-hidden="true">क</span>}
+      </div>
+      <div className="rr-pad-actions">
+        <button type="button" className="rr-pill" onClick={clear} disabled={empty}>
+          Clear
+        </button>
+        <button type="button" className="rr-pill" onClick={onClose}>
+          Back to my photo
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function DrawPad() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rr-pad-wrap">
+      <button
+        type="button"
+        className="rr-pad-open"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span aria-hidden="true">✎</span> {open ? 'Close the pad' : 'Draw for the dots'}
+      </button>
+      <AnimatePresence>{open && <Pad onClose={() => setOpen(false)} />}</AnimatePresence>
+    </div>
+  );
+}

@@ -34,6 +34,7 @@ import {
   scatterShape,
   bracketsShape,
   docShape,
+  drawingShape,
 } from '../../lib/shapes';
 
 /* --------------------------------------------------------------------------
@@ -352,6 +353,11 @@ function useShapeCache(N) {
       get(key) {
         if (cache.has(key)) return cache.get(key);
         if (key === 'portrait') return null;
+        // A visitor's drawing from the hero pad (not cached: each one is new).
+        if (key.startsWith('draw')) {
+          const d = roomStore.get().drawing;
+          return d ? drawingShape(d.canvas, N) : null;
+        }
         if (TEXT_SHAPES.has(key) && !fontsReady) return null;
         const gen = GENERATORS[key];
         if (!gen) return null;
@@ -508,6 +514,8 @@ function Particles({ N, reduced, pointer }) {
       cycle.start = -1;
     }
     want = SAME_AS[want] || want;
+    // In the hero, a drawing from the pad replaces the portrait.
+    if (want === 'portrait' && st.drawing && st.section === 'intro') want = `draw${st.drawing.id}`;
     if (want !== morph.shape) {
       const pts = shapes.get(want);
       if (pts) {
@@ -562,18 +570,20 @@ function Particles({ N, reduced, pointer }) {
 
     // ---- layout per shape (mobile: centred and smaller) ----
     const mobile = size.width < 760;
-    const [lx, ly, ls] = LAYOUT[want] || [0, 0, 1];
+    const [lx, ly, ls] = LAYOUT[want.startsWith('draw') ? 'portrait' : want] || [0, 0, 1];
     let tx = mobile ? 0 : lx;
     // On phones the lab page is tall, so it sits higher and smaller.
     const labShape = /^[dtkm]\d$/.test(want);
     const ty = mobile ? (want === 'brackets' ? 0.2 : labShape ? 1.1 : 0.75) : ly;
     let tsc = mobile ? ls * (want === 'brackets' ? 0.42 : labShape ? 0.46 : 0.62) : ls;
+    // A drawing fills the whole box (wider than the bust), so it sits smaller.
+    if (want.startsWith('draw')) tsc *= mobile ? 0.68 : 0.86;
     if (!mobile && /^[pc]\d$/.test(want)) {
-      // Project objects sit centred in the half of the screen the card leaves
-      // free, and shrink on narrower windows so they never run into the card.
+      // Project objects sit centred in the ~40% of the screen the (wide) card
+      // leaves free, and shrink on narrower windows so they never run into it.
       const halfW = 7 * Math.tan((camera.fov * Math.PI) / 360) * (size.width / size.height);
-      tx = Math.sign(lx) * halfW * 0.5;
-      tsc = ls * Math.min(1, halfW / 4.1);
+      tx = Math.sign(lx) * halfW * 0.6;
+      tsc = ls * Math.min(1, halfW / 4.1) * 0.8;
     }
     const k = 1 - Math.pow(0.03, delta);
     // Finer dots for the portrait so facial detail resolves.

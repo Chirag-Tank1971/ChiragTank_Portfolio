@@ -9,8 +9,10 @@ import Noise from '../../components/reactbits/Noise';
 import { CASES } from '../../lib/cases';
 import { PROJECTS, EMAIL } from '../../lib/content';
 import { useDirector, usePalette, ZoneRail, Cursor } from '../../components/room/chrome';
+import { useFeedback, StatusLabel, ResumeLabel, Arrow } from '../../components/room/feedback';
 import { Scramble, Roll, Reveal, Lines } from '../../components/room/fx';
 import Blueprint from '../../components/room/Blueprint';
+import CaseStory from '../../components/room/CaseStory';
 import SocialMeta from '../../components/SocialMeta';
 
 // Same WebGL stage as the home page, showing this project's object.
@@ -58,12 +60,11 @@ function CaseTopBar({ index, onOpenResume }) {
 
       <div className="rr-top-right">
         <Link href="/work" className="rr-pill rr-case-backpill">← Work</Link>
-        <span className="rr-pill rr-status">
-          <span className="rr-dot" aria-hidden="true" />
-          Open to full-time roles
-        </span>
+        <Link href="/contact" className="rr-pill rr-status">
+          <StatusLabel />
+        </Link>
         <button type="button" className="rr-pill rr-resume" onClick={onOpenResume}>
-          Résumé
+          <ResumeLabel />
         </button>
       </div>
     </header>
@@ -88,6 +89,7 @@ export default function CaseFile({ slug }) {
 
   // Mirror the scene tone and its colours onto the page.
   usePalette();
+  useFeedback();
 
   return (
     <>
@@ -128,11 +130,11 @@ export default function CaseFile({ slug }) {
               <Reveal delay={0.25} className="rr-actions">
                 {c.liveLink && (
                   <a href={c.liveLink} target="_blank" rel="noreferrer" className="rr-btn" data-cursor="Open">
-                    Open live site ↗
+                    Open live site <Arrow />
                   </a>
                 )}
                 <a href={c.codeLink} target="_blank" rel="noreferrer" className="rr-btn rr-btn-ghost">
-                  Source code ↗
+                  Source code <Arrow />
                 </a>
               </Reveal>
 
@@ -174,6 +176,9 @@ export default function CaseFile({ slug }) {
               </Reveal>
             </div>
           </section>
+
+          {/* 2b. A pinned scroll walkthrough, for cases that have one */}
+          {c.story && <CaseStory key={slug} slug={slug} steps={c.story} />}
 
           {/* 3. How it is built: architecture, then problems and their fixes */}
           <section
@@ -243,9 +248,9 @@ export default function CaseFile({ slug }) {
                       <dt className="rr-mono rr-faint">Links</dt>
                       <dd className="rr-case-links">
                         {c.liveLink && (
-                          <a href={c.liveLink} target="_blank" rel="noreferrer">Live site ↗</a>
+                          <a href={c.liveLink} target="_blank" rel="noreferrer">Live site <Arrow /></a>
                         )}
-                        <a href={c.codeLink} target="_blank" rel="noreferrer">Source ↗</a>
+                        <a href={c.codeLink} target="_blank" rel="noreferrer">Source <Arrow /></a>
                       </dd>
                     </div>
                   </dl>

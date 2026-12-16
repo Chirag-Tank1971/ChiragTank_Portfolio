@@ -14,6 +14,7 @@ import {
   SkillCloud,
   Cursor,
 } from '../components/room/chrome';
+import { useFeedback } from '../components/room/feedback';
 import Noise from '../components/reactbits/Noise';
 import { Intro, Approach, About, Skills, Journey, Lab, Work, Contact } from '../components/room/Sections';
 
@@ -41,6 +42,8 @@ export default function Home() {
   usePalette();
   // Keep the address bar on the current section (/work, /lab, ...).
   useSectionUrl();
+  // Press bursts, magnetic buttons, phone taps.
+  useFeedback();
 
   return (
     <>

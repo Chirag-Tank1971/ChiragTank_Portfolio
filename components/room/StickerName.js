@@ -127,7 +127,7 @@ const Cap = () => (
 );
 
 // One sticker and caption per letter of "Chirag Tank" (the space is skipped).
-const STICKERS = [
+export const STICKERS = [
   [Record, 'OCR · Hindi, Urdu, Kaithi'],
   [Seat, 'F-12 held for you'],
   [Lock, 'never sold twice'],
@@ -140,7 +140,7 @@ const STICKERS = [
   [Cap, 'MCA, 2026'],
 ];
 // A fixed tilt per sticker, so they look slapped on rather than aligned.
-const TILT = [-9, 7, -4, 10, -7, 5, -11, 8, -5, 9];
+export const TILT = [-9, 7, -4, 10, -7, 5, -11, 8, -5, 9];
 const HOLD_MS = 1700;
 const NAME = 'Chirag Tank';
 // Each character with its sticker index (-1 for the space).
@@ -151,7 +151,7 @@ const LETTERS = NAME.split('').reduce((acc, ch) => {
 }, []);
 
 /* The die-cut edge: the drawing's outline, grown and filled white. */
-function DieCut({ id }) {
+export function DieCut({ id }) {
   return (
     <svg className="rr-stk-defs" width="0" height="0" focusable="false" aria-hidden="true">
       <filter id={id} x="-25%" y="-25%" width="150%" height="150%">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -9,6 +9,11 @@ import { Scramble, Roll, Reveal, Lines } from './fx';
 import { useRoom, scrollToId, scrollToChapter } from './chrome';
 import ContactForm from './ContactForm';
 import StickerName from './StickerName';
+import { Arrow } from './feedback';
+import JourneyDesk from './JourneyDesk';
+import { DissolveText } from './Dissolve';
+import DrawPad from './DrawPad';
+import StickerRain from './StickerRain';
 
 const ease = [0.16, 1, 0.3, 1];
 const selChapter = (s) => s.chapter;
@@ -52,6 +57,7 @@ export function Intro({ onOpenResume }) {
             <span className="rr-stk-hint-hover">↑ Move over my name</span>
             <span className="rr-stk-hint-touch">↑ Tap my name</span>
           </p>
+          <DrawPad />
           <p className="rr-script" lang="hi">चिराग टंक</p>
           <Reveal delay={0.35}>
             <p className="rr-lede">
@@ -87,8 +93,10 @@ export function Intro({ onOpenResume }) {
 
 /* ----------------------------------------- Approach: fly through the frames */
 export function Approach() {
+  const ref = useRef(null);
   return (
     <div
+      ref={ref}
       className="rr-approach"
       data-room
       data-scene="scatter"
@@ -97,8 +105,11 @@ export function Approach() {
       data-section="approach"
     >
       <div className="rr-approach-pin">
-        <Scramble as="p" className="rr-approach-line" text="Good ideas are easy." duration={1100} />
-        <Scramble as="p" className="rr-approach-line rr-dim" text="Shipping them is the work." duration={1300} />
+        <StickerRain target={ref} />
+        <div className="rr-approach-copy">
+          <Scramble as="p" className="rr-approach-line" text="Good ideas are easy." duration={1100} />
+          <Scramble as="p" className="rr-approach-line rr-dim" text="Shipping them is the work." duration={1300} />
+        </div>
       </div>
     </div>
   );
@@ -227,6 +238,8 @@ export function Journey() {
   const i = section === 'journey' ? Math.min(chapter, JOURNEY.length - 1) : 0;
   const m = JOURNEY[i];
   const next = JOURNEY[i + 1];
+  // The cards can be thrown anywhere inside the pinned screen.
+  const pin = useRef(null);
 
   return (
     <section
@@ -240,38 +253,13 @@ export function Journey() {
       data-zone="The stacks"
       data-section="journey"
     >
-      <div className="rr-pin">
+      <div className="rr-pin" ref={pin}>
         <div className="rr-wrap rr-chapter">
           <Scramble as="p" className="rr-kicker" text="04 — Journey" />
-          <AnimatePresence mode="wait">
-            <motion.article
-              key={i}
-              className="rr-chapter-body"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, filter: 'blur(6px)', y: -8 }}
-              transition={{ duration: 0.4, ease }}
-            >
-              <h2 className="rr-year">
-                <Roll text={m.period} trigger />
-              </h2>
-              <Scramble as="p" className="rr-mono rr-role" text={m.role} trigger duration={800} />
-              <motion.div
-                initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.8, delay: 0.25, ease }}
-              >
-                <h3 className="rr-h3">{m.org}</h3>
-                <p className="rr-mono rr-faint">{m.place}</p>
-                <p className="rr-body rr-summary">{m.summary}</p>
-                {m.points.length > 0 && (
-                  <ul className="rr-points">
-                    {m.points.map((p) => <li key={p}>{p}</li>)}
-                  </ul>
-                )}
-              </motion.div>
-            </motion.article>
-          </AnimatePresence>
+          <h2 className="rr-sr">
+            {m.period}: {m.role}, {m.org}
+          </h2>
+          <JourneyDesk items={JOURNEY} current={i} bounds={pin} onPick={(k) => scrollToChapter('journey', k)} />
           {next && (
             <button type="button" className="rr-next" onClick={() => scrollToChapter('journey', i + 1)}>
               Next: {next.org} ↓
@@ -289,6 +277,17 @@ export function Journey() {
 // Document OCR: the page is drawn by the particles (shape d0) and the
 // detection boxes are DOM nodes the stage pins onto its regions every frame.
 const READ_MS = 620;
+
+// Where the lab's particle figure sits on screen (Stage LAYOUT: x 1.75 at
+// depth 7, fov 40; phones centre it higher up).
+function labFigure() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (w < 760) return [w * 0.5, h * 0.31];
+  const halfH = 7 * Math.tan((20 * Math.PI) / 180);
+  const ndcX = 1.75 / (halfH * (w / h));
+  return [(0.5 + ndcX / 2) * w, h * 0.53];
+}
 
 function LabConsole({ step, read }) {
   if (step === 0) {
@@ -482,18 +481,8 @@ export function Lab() {
               ))}
             </ol>
 
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={`${lab.id}-${step}`}
-                className="rr-body rr-lab-desc"
-                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
-                transition={{ duration: 0.45, ease }}
-              >
-                {s.text}
-              </motion.p>
-            </AnimatePresence>
+            {/* The old step's text crumbles into dots that fly into the figure. */}
+            <DissolveText text={s.text} className="rr-body rr-lab-desc" target={labFigure} />
 
             <div className="rr-lab-console" aria-live="polite">
               <p className="rr-lab-console-head rr-mono">
@@ -585,14 +574,17 @@ export function Work() {
                 <Image src={p.image} alt={`${p.title} screenshot`} width={1400} height={640} />
                 <span className="rr-screen-glow" aria-hidden="true" />
               </Link>
-              <p className="rr-mono rr-faint">{p.kind}</p>
-              <h2 className="rr-h2 rr-project-title">{p.title}</h2>
-              <p className="rr-body">{p.description}</p>
-              <p className="rr-mono rr-stack">{p.tags.join(' / ')}</p>
-              <div className="rr-actions">
-                <Link href={p.link} className="rr-btn" data-cursor="Read">Read case study</Link>
-                <a href={p.liveLink} target="_blank" rel="noreferrer" className="rr-btn rr-btn-ghost">Live site ↗</a>
-                <a href={p.codeLink} target="_blank" rel="noreferrer" className="rr-btn rr-btn-ghost">Source ↗</a>
+              {/* Compact under the image on desktop: title and buttons share a row. */}
+              <div className="rr-project-info">
+                <p className="rr-mono rr-faint rr-project-kind">{p.kind}</p>
+                <h2 className="rr-h2 rr-project-title">{p.title}</h2>
+                <p className="rr-body">{p.description}</p>
+                <p className="rr-mono rr-stack">{p.tags.join(' / ')}</p>
+                <div className="rr-actions">
+                  <Link href={p.link} className="rr-btn" data-cursor="Read">Read case study</Link>
+                  <a href={p.liveLink} target="_blank" rel="noreferrer" className="rr-btn rr-btn-ghost">Live site <Arrow /></a>
+                  <a href={p.codeLink} target="_blank" rel="noreferrer" className="rr-btn rr-btn-ghost">Source <Arrow /></a>
+                </div>
               </div>
             </motion.article>
           </AnimatePresence>
@@ -636,19 +628,37 @@ export function Contact({ onOpenResume }) {
           </p>
         </Reveal>
         <Reveal delay={0.15} className="rr-email-row">
-          <a href={`mailto:${EMAIL}`} className="rr-email" data-cursor="Write">
-            {user}<span className="rr-at">@</span>{domain}
-          </a>
+          <span className="rr-email-wrap">
+            <a href={`mailto:${EMAIL}`} className="rr-email" data-cursor="Write">
+              {user}<span className="rr-at">@</span>{domain}
+            </a>
+            {/* A rubber stamp lands on the address when it is copied. */}
+            <AnimatePresence>
+              {copied && (
+                <motion.span
+                  key="stamp"
+                  className="rr-copy-stamp"
+                  aria-hidden="true"
+                  initial={{ opacity: 0, scale: 2.2, rotate: -22 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -9 }}
+                  exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.25 } }}
+                  transition={{ type: 'spring', stiffness: 700, damping: 26, mass: 0.6 }}
+                >
+                  Copied
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </span>
           <button type="button" className="rr-pill rr-copy" onClick={copy} aria-live="polite">
             {copied ? 'Copied ✓' : 'Copy email'}
           </button>
         </Reveal>
         <Reveal delay={0.25} className="rr-links">
           {SOCIALS.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="rr-pill">{s.name} ↗</a>
+            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="rr-pill">{s.name} <Arrow /></a>
           ))}
           <a href={`tel:${PHONE.replace(/-/g, '')}`} className="rr-pill">{PHONE}</a>
-          <button type="button" className="rr-pill" onClick={onOpenResume}>Résumé ↗</button>
+          <button type="button" className="rr-pill" onClick={onOpenResume}>Résumé <Arrow /></button>
         </Reveal>
       </div>
 
