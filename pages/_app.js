@@ -4,15 +4,21 @@ import '../styles/room.css';
 import '../styles/reactbits.css';
 import Head from 'next/head';
 import SmoothScroll from '../components/SmoothScroll';
-import SocialMeta from '../components/SocialMeta';
 
 export default function App({ Component, pageProps }) {
   return (
     <>
+      {/* Each page sets its own title, description and share tags (SocialMeta). */}
       <Head>
-        <title>Chirag Tank | Full Stack Developer</title>
-        <meta name="description" content="Chirag Tank - Full-stack developer (MERN, ASP.NET Core, Python) with hands-on OCR and vision-language model experience for multilingual document digitisation, and LLM API integration." />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
+        <meta name="author" content="Chirag Tank" />
+        <meta name="theme-color" content="#ffffff" />
+        {/* Google Search Console ownership check (HTML-tag method): set
+            NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel to the tag's content value. */}
+        {process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && (
+          <meta name="google-site-verification" content={process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION} />
+        )}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=3" />
         <link rel="shortcut icon" href="/favicon.ico?v=3" />
@@ -21,11 +27,6 @@ export default function App({ Component, pageProps }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </Head>
-      <SocialMeta
-        title="Chirag Tank | Full Stack Developer"
-        description="Full-stack developer (MERN, ASP.NET Core, Python) teaching machines to read old Hindi, Urdu and Kaithi records with OCR and vision-language models."
-        image="/og/home.png"
-      />
       <SmoothScroll>
         <Component {...pageProps} />
       </SmoothScroll>

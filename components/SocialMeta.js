@@ -1,15 +1,21 @@
 import Head from 'next/head';
+import { SITE_NAME, SITE_URL, abs } from '../lib/site';
 
-const SITE_URL = process.env.SITE_URL || '';
-
-/* Open Graph and Twitter card tags. Keys let a page override the site defaults. */
-export default function SocialMeta({ title, description, image, path = '/' }) {
-  const url = `${SITE_URL}${path}`;
-  const img = `${SITE_URL}${image}`;
+/* Everything a search engine or a share card reads about a page: title,
+   description, canonical URL, Open Graph and Twitter tags, and optional
+   structured data (JSON-LD). Keys let a page override the site defaults. */
+export default function SocialMeta({ title, description, image, path = '/', type = 'website', jsonLd }) {
+  const url = abs(path);
+  const img = abs(image);
   return (
     <Head>
-      <meta key="og:type" property="og:type" content="website" />
-      <meta key="og:site_name" property="og:site_name" content="Chirag Tank" />
+      <title key="title">{title}</title>
+      <meta key="description" name="description" content={description} />
+      {/* Only an absolute canonical is useful; it is left out in local dev. */}
+      {SITE_URL && <link key="canonical" rel="canonical" href={url} />}
+      <meta key="og:type" property="og:type" content={type} />
+      <meta key="og:site_name" property="og:site_name" content={SITE_NAME} />
+      <meta key="og:locale" property="og:locale" content="en_IN" />
       <meta key="og:title" property="og:title" content={title} />
       <meta key="og:description" property="og:description" content={description} />
       <meta key="og:url" property="og:url" content={url} />
@@ -21,6 +27,14 @@ export default function SocialMeta({ title, description, image, path = '/' }) {
       <meta key="twitter:title" name="twitter:title" content={title} />
       <meta key="twitter:description" name="twitter:description" content={description} />
       <meta key="twitter:image" name="twitter:image" content={img} />
+      {jsonLd && (
+        <script
+          key="jsonld"
+          type="application/ld+json"
+          // JSON.stringify output, with "<" escaped so it can't close the script tag.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+        />
+      )}
     </Head>
   );
 }

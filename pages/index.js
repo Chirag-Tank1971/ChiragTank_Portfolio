@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import ResumeModal from '../components/ResumeModal';
+import SocialMeta from '../components/SocialMeta';
+import { CASES } from '../lib/cases';
+import { HOME_TITLE, HOME_DESCRIPTION, PERSON, abs } from '../lib/site';
 import { SKILLS, JOURNEY, PROJECTS } from '../lib/content';
 import { LABS } from '../lib/lab';
 import {
@@ -17,6 +20,31 @@ import {
 import { useFeedback } from '../components/room/feedback';
 import Noise from '../components/reactbits/Noise';
 import { Intro, Approach, About, Skills, Journey, Lab, Work, Contact } from '../components/room/Sections';
+
+// Structured data for search engines: who this is, and the site.
+const HOME_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    PERSON,
+    {
+      '@type': 'WebSite',
+      '@id': abs('/#website'),
+      url: abs('/'),
+      name: 'Chirag Tank',
+      description: HOME_DESCRIPTION,
+      inLanguage: 'en',
+      author: { '@id': PERSON['@id'] },
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': abs('/#page'),
+      url: abs('/'),
+      name: HOME_TITLE,
+      mainEntity: { '@id': PERSON['@id'] },
+      hasPart: CASES.map((c) => ({ '@type': 'CreativeWork', name: c.title, url: abs(`/projects/${c.slug}`) })),
+    },
+  ],
+};
 
 // The WebGL stage is client-only and loads after the page shell.
 const Stage = dynamic(() => import('../components/room/Stage'), { ssr: false });
@@ -47,6 +75,14 @@ export default function Home() {
 
   return (
     <>
+      <SocialMeta
+        title={HOME_TITLE}
+        description={HOME_DESCRIPTION}
+        image="/og/home.png"
+        path="/"
+        type="profile"
+        jsonLd={HOME_LD}
+      />
       <div className="rr" data-tone="red" ref={root}>
         <Preloader />
         <Stage />

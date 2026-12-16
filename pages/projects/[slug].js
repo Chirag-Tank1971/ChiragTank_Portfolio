@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -14,11 +13,44 @@ import { Scramble, Roll, Reveal, Lines } from '../../components/room/fx';
 import Blueprint from '../../components/room/Blueprint';
 import CaseStory from '../../components/room/CaseStory';
 import SocialMeta from '../../components/SocialMeta';
+import { PERSON, abs } from '../../lib/site';
 
 // Same WebGL stage as the home page, showing this project's object.
 const Stage = dynamic(() => import('../../components/room/Stage'), { ssr: false });
 
 const pad = (n) => String(n).padStart(2, '0');
+
+// Structured data: the project, who made it, and where it sits in the site.
+function caseLd(c) {
+  const url = abs(`/projects/${c.slug}`);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareSourceCode',
+        '@id': `${url}#project`,
+        name: c.title,
+        headline: `${c.title}: ${c.subtitle}`,
+        description: c.description,
+        url,
+        image: abs(`/og/${c.slug}.png`),
+        codeRepository: c.codeLink,
+        ...(c.liveLink ? { sameAs: c.liveLink } : {}),
+        keywords: c.tools.join(', '),
+        programmingLanguage: c.tools,
+        author: PERSON,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+          { '@type': 'ListItem', position: 2, name: 'Work', item: abs('/work') },
+          { '@type': 'ListItem', position: 3, name: c.title, item: url },
+        ],
+      },
+    ],
+  };
+}
 const shortTitle = (slug) => PROJECTS.find((p) => p.id === slug)?.rail[1] || slug;
 
 export async function getStaticPaths() {
@@ -93,15 +125,13 @@ export default function CaseFile({ slug }) {
 
   return (
     <>
-      <Head>
-        <title>{`${c.title} — Case file ${num} | Chirag Tank`}</title>
-        <meta name="description" content={c.description} />
-      </Head>
       <SocialMeta
-        title={`${c.title} — Case file ${num} | Chirag Tank`}
+        title={`${c.title}: ${c.subtitle} | Chirag Tank`}
         description={c.description}
         image={`/og/${slug}.png`}
         path={`/projects/${slug}`}
+        type="article"
+        jsonLd={caseLd(c)}
       />
 
       <div className="rr rr-case" data-tone="red" ref={root}>
