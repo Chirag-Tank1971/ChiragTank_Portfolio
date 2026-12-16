@@ -14,11 +14,13 @@ export default function App({ Component, pageProps }) {
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="author" content="Chirag Tank" />
         <meta name="theme-color" content="#ffffff" />
-        {/* Google Search Console ownership check (HTML-tag method): set
-            NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel to the tag's content value. */}
-        {process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && (
-          <meta name="google-site-verification" content={process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION} />
-        )}
+        {/* Google Search Console ownership check (HTML-tag method). The token is
+            public by design: it only proves this site belongs to the Search
+            Console account. NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION can override it. */}
+        <meta
+          name="google-site-verification"
+          content={process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '4ixGZf5Qdq1X0cx7FU1VPvHaLb5UavRDPpSUJgPLAkA'}
+        />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=3" />
         <link rel="shortcut icon" href="/favicon.ico?v=3" />
