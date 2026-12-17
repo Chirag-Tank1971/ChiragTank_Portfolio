@@ -174,6 +174,15 @@ export function Skills() {
     roomStore.set({ skillFocus: section === 'skills' ? cat.id : null });
   }, [section, cat.id]);
 
+  // On phones the categories are one swipeable row: keep the active one in view.
+  const cats = useRef(null);
+  useEffect(() => {
+    const row = cats.current;
+    const on = row?.children[idx];
+    if (!row || !on || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [idx]);
+
   return (
     <section
       id="skills"
@@ -191,7 +200,7 @@ export function Skills() {
           <div className="rr-skills-head">
             <Scramble as="p" className="rr-kicker" text="03 — Skills" />
             <Lines lines={['The index.', 'What I work with.']} className="rr-h2" />
-            <div className="rr-cats" role="tablist" aria-label="Skill categories">
+            <div className="rr-cats" ref={cats} role="tablist" aria-label="Skill categories">
               {SKILLS.map((c, i) => (
                 <button
                   key={c.id}
@@ -632,7 +641,10 @@ export function Contact({ onOpenResume }) {
         <Reveal delay={0.15} className="rr-email-row">
           <span className="rr-email-wrap">
             <a href={`mailto:${EMAIL}`} className="rr-email" data-cursor="Write">
-              {user}<span className="rr-at">@</span>{domain}
+              {user}
+              <wbr />
+              <span className="rr-at">@</span>
+              {domain}
             </a>
             {/* A rubber stamp lands on the address when it is copied. */}
             <AnimatePresence>

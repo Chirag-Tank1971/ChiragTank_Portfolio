@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { roomStore } from '../../lib/roomStore';
 import { sfx } from '../../lib/sfx';
@@ -22,7 +23,7 @@ function publish(canvas) {
   roomStore.set({ drawing: { id: nextId++, canvas: copy } });
 }
 
-function Pad({ onClose }) {
+function Pad({ onClose, sheet }) {
   const ref = useRef(null);
   const pen = useRef(null);
   const timer = useRef(0);
@@ -99,10 +100,14 @@ function Pad({ onClose }) {
 
   return (
     <motion.div
-      className="rr-pad"
-      initial={{ opacity: 0, y: 10, scale: 0.97 }}
+      className={sheet ? 'rr-pad is-sheet' : 'rr-pad'}
+      initial={sheet ? { opacity: 0, y: 120 } : { opacity: 0, y: 10, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.18 } }}
+      exit={
+        sheet
+          ? { opacity: 0, y: 80, transition: { duration: 0.2 } }
+          : { opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.18 } }
+      }
       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
     >
       <div className="rr-pad-head">
@@ -135,19 +140,40 @@ function Pad({ onClose }) {
   );
 }
 
+const SMALL = '(max-width: 760px)';
+const watchSmall = (cb) => {
+  const mq = window.matchMedia(SMALL);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
 export default function DrawPad() {
   const [open, setOpen] = useState(false);
+  // On phones the hero card sits below the portrait, so a pad opened inside it
+  // lands off screen. There it becomes a sheet pinned to the bottom of the
+  // screen instead, and the page rolls back up so the dots are in view above.
+  const small = useSyncExternalStore(watchSmall, () => window.matchMedia(SMALL).matches, () => false);
+
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && small) {
+      if (window.__lenis) window.__lenis.scrollTo(0, { duration: 0.8 });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const pad = <AnimatePresence>{open && <Pad sheet={small} onClose={() => setOpen(false)} />}</AnimatePresence>;
+  // The sheet renders at the page root: the hero card's backdrop blur would
+  // otherwise pin a fixed element to the card instead of the screen.
+  const root = small && typeof document !== 'undefined' ? document.querySelector('.rr') : null;
+
   return (
     <div className="rr-pad-wrap">
-      <button
-        type="button"
-        className="rr-pad-open"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
+      <button type="button" className="rr-pad-open" aria-expanded={open} onClick={toggle}>
         <span aria-hidden="true">✎</span> {open ? 'Close the pad' : 'Draw for the dots'}
       </button>
-      <AnimatePresence>{open && <Pad onClose={() => setOpen(false)} />}</AnimatePresence>
+      {root ? createPortal(pad, root) : pad}
     </div>
   );
 }

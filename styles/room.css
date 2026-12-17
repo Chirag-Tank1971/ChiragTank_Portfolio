@@ -452,32 +452,141 @@ select,
 .rr-menu-btn {
   display: none;
 }
-.rr-menu {
-  position: absolute;
-  top: 58px;
-  left: 0;
-  right: 0;
+.rr-menu-btn[aria-expanded='true'] {
+  background: #1d1d1b;
+  border-color: #1d1d1b;
+  color: #ffffff;
+}
+
+/* ---------- menu sheet (MenuSheet.js): a page of section stickers ---------- */
+.rr-msheet {
+  position: fixed;
+  /* inside the top bar's layer: over the page, under the bar's pills */
+  z-index: -1;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 18px;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: var(--surface-solid);
-  backdrop-filter: blur(18px);
+  padding: 92px var(--gutter) max(22px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  color: #1d1d1b;
+  background:
+    radial-gradient(circle, rgba(29, 29, 27, 0.12) 1px, transparent 1.4px) 0 0 / 18px 18px,
+    #fbfaf6;
 }
-.rr-menu a {
+.rr-msheet-list {
+  position: relative;
+  z-index: 1;
+  flex: 1;
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 10px 6px;
-  font: 600 26px/1.1 var(--sans);
-  letter-spacing: -0.02em;
-  border-bottom: 1px solid var(--line);
-}
-.rr-menu .rr-btn {
-  margin-top: 14px;
+  flex-direction: column;
   justify-content: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+.rr-msticker {
+  position: relative;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  /* zigzag within what the widest label leaves free */
+  margin-left: max(0px, calc((100% - 7.6em) * var(--shift)));
+  padding: 0.32em 0.62em 0.38em 0.5em;
+  font: 700 clamp(26px, 4.6vh, 38px) / 1 var(--sans);
+  letter-spacing: -0.03em;
+  color: var(--type);
+  background: var(--paper);
+  border-radius: 14px;
+  /* die-cut: a white margin round the ink, then a hard shadow on the desk */
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 5px rgba(29, 29, 27, 0.14),
+    5px 7px 0 4px rgba(29, 29, 27, 0.85);
+  -webkit-tap-highlight-color: transparent;
+}
+.rr-msticker-num {
+  font: 600 0.36em/1 var(--mono);
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  transform: translateY(-0.9em);
+}
+.rr-msticker.is-here {
+  font-size: clamp(30px, 5.4vh, 44px);
+}
+/* a rubber stamp on the section you are in */
+.rr-msticker-here {
+  position: absolute;
+  right: -14px;
+  top: -16px;
+  padding: 4px 7px;
+  border: 2px solid #1d1d1b;
+  border-radius: 6px;
+  background: #fbfaf6;
+  color: #1d1d1b;
+  font: 700 10px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(9deg);
+  white-space: nowrap;
+}
+.rr-msheet-art {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+  filter: drop-shadow(3px 5px 0 rgba(29, 29, 27, 0.18));
+  pointer-events: none;
+}
+.rr-msheet-foot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding-top: 16px;
+  border-top: 1.5px dashed rgba(29, 29, 27, 0.25);
+}
+.rr-msheet-resume {
+  width: 100%;
+  padding: 14px 20px;
+  border: 1.5px solid #1d1d1b;
+  border-radius: 999px;
+  background: #1d1d1b;
+  color: #ffffff;
+  font: 600 15px/1 var(--sans);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.rr-msheet-resume:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--accent);
+}
+.rr-msheet-mail {
+  font: 500 14px/1.2 var(--mono);
+  border-bottom: 1.5px solid var(--accent);
+}
+.rr-msheet-socials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font: 12px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(29, 29, 27, 0.7);
+}
+@media (max-height: 600px) {
+  .rr-msheet {
+    padding-top: 78px;
+  }
+  .rr-msheet-art {
+    display: none;
+  }
+  .rr-msheet-socials {
+    display: none;
+  }
 }
 
 /* ---------- zone rail ---------- */
@@ -2836,10 +2945,54 @@ button:hover > .rr-arr {
   letter-spacing: 0.08em;
   color: var(--fg-dim);
 }
+/* Every card is the desk's size, front and back, so the pile is a neat stack:
+   a longer card no longer pokes out from under the one on top. A long back
+   scrolls inside the card. */
+.rr-jcard {
+  bottom: 0;
+}
+.rr-jcard-inner {
+  height: 100%;
+}
+.rr-jcard-face {
+  min-height: 0;
+  overflow: hidden;
+}
+.rr-jcard-back .rr-points {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 @media (max-width: 759px) {
   .rr-desk {
-    height: auto;
-    min-height: 420px;
+    height: clamp(330px, 50vh, 420px);
+    margin-top: 12px;
+  }
+  .rr-journey .rr-chapter {
+    justify-content: flex-end;
+    padding-bottom: 104px;
+  }
+  .rr-jcard-face {
+    padding: 16px 18px 14px;
+  }
+  .rr-jcard-head {
+    height: 40px;
+    margin-bottom: 12px;
+  }
+  .rr-jcard-face {
+    background-position: 0 56px, 0 58px, 0 0;
+  }
+  .rr-jcard .rr-summary {
+    font-size: 14px;
+  }
+  .rr-jcard .rr-points li {
+    font-size: 13px;
+    padding: 4px 0 4px 18px;
+  }
+  .rr-desk-hint {
+    bottom: -26px;
   }
 }
 
@@ -3287,6 +3440,19 @@ button:hover > .rr-arr {
   background: #ffffff;
   box-shadow: 0 24px 60px -28px rgba(29, 29, 27, 0.45);
 }
+/* Phones: the pad is a sheet along the bottom of the screen (DrawPad.js), so
+   the portrait stays in view above it while the dots copy the drawing. */
+.rr-pad.is-sheet {
+  position: fixed;
+  z-index: 40;
+  top: auto;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  /* no taller than about a third of the screen, keeping the pad's shape */
+  width: min(420px, calc(100vw - 24px), calc(36vh * 560 / 360 + 26px));
+  box-shadow: 0 -10px 50px -18px rgba(29, 29, 27, 0.45);
+}
 .rr-pad-head {
   display: flex;
   justify-content: space-between;
@@ -3485,5 +3651,175 @@ button:hover > .rr-arr {
 @media (max-width: 760px) {
   .rr-approach {
     height: 200vh;
+  }
+}
+
+/* ---------- small screens ---------- */
+.rr-top .rr-pill {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  /* A strip of the section's paper behind the floating top bar, so text that
+     scrolls up under the pills fades out instead of colliding with them. */
+  .rr-top::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0 0 auto 0;
+    height: 86px;
+    background: linear-gradient(var(--bg, #fff) 62%, color-mix(in srgb, var(--bg, #fff) 0%, transparent));
+    pointer-events: none;
+  }
+  .rr-top {
+    top: 14px;
+  }
+  .rr-top .rr-pill {
+    padding: 9px 14px;
+  }
+  /* Hero: the card starts below the portrait's crossed arms instead of over
+     them, and gets a firmer paper so the 3D floor lines don't show through. */
+  .rr-intro {
+    padding-top: 54vh;
+  }
+  .rr-intro-copy {
+    --surface: rgba(255, 255, 255, 0.9);
+  }
+  .rr-intro-meta {
+    margin-top: 24px;
+  }
+  /* The address stays on one line where it can, and breaks at the @ when it
+     can't, never inside "gmail.com". */
+  .rr-email {
+    font-size: clamp(21px, 6.9vw, 34px);
+    overflow-wrap: normal;
+  }
+  .rr-email-row {
+    margin: 28px 0 20px;
+  }
+  .rr-contact-hero {
+    padding-top: 104px;
+  }
+  .rr-contact-hero .rr-h1 {
+    font-size: clamp(34px, 10.5vw, 48px);
+  }
+  .rr-chapter-body {
+    max-height: 66vh;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 760px) {
+  /* Skills: text rests on the bottom of the screen, leaving the top band to
+     the 3D object (Stage.js lifts and shrinks it on phones). */
+  .rr-skills .rr-skills-grid {
+    height: 100%;
+    gap: 12px;
+    padding-bottom: 20px;
+  }
+  .rr-skills .rr-skills-head {
+    padding-top: 0;
+    align-self: stretch;
+    min-width: 0;
+    max-width: none;
+  }
+  .rr-skills .rr-skills-head .rr-lines {
+    font-size: 27px;
+    margin-bottom: 12px;
+  }
+  .rr-skills .rr-skills-detail {
+    padding: 18px;
+  }
+  .rr-skills .rr-skills-detail .rr-h3 {
+    margin: 4px 0 8px;
+  }
+  /* one swipeable row of categories, bleeding to the screen edges */
+  .rr-skills .rr-cats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 2px var(--gutter);
+    scroll-padding: 0 var(--gutter);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+  }
+  .rr-skills .rr-cats::-webkit-scrollbar {
+    display: none;
+  }
+  .rr-skills .rr-cat {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 760px) {
+  /* Work: a compact card resting on the bottom (above the project tabs), the
+     3D object floating in the band above it (Stage.js). */
+  .rr-work .rr-work-grid {
+    gap: 10px;
+    padding-bottom: 92px;
+  }
+  .rr-work .rr-work-label {
+    padding-top: 0;
+  }
+  .rr-work .rr-project {
+    --surface: rgba(255, 255, 255, 0.92);
+    padding: 14px 14px 16px;
+  }
+  .rr-work .rr-screen {
+    margin-bottom: 12px;
+    border-radius: 10px;
+  }
+  .rr-work .rr-project-title {
+    font-size: clamp(28px, 8.6vw, 36px);
+    margin: 2px 0 6px;
+  }
+  .rr-work .rr-stack {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rr-work .rr-project .rr-actions {
+    margin-top: 14px;
+    gap: 8px;
+  }
+  .rr-work .rr-project .rr-btn {
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+  .rr-work .rr-project .rr-btn:first-child {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .rr-work .rr-project .rr-btn-ghost {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .rr-work .rr-stack {
+    display: none;
+  }
+  .rr-work .rr-work-grid {
+    padding-bottom: 84px;
+  }
+}
+/* Short phones: the blurb goes; the heading, chips and tech list stay. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .rr-skills .rr-skills-detail .rr-body {
+    display: none;
+  }
+  .rr-skills .rr-skills-head .rr-kicker {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .rr-h1 {
+    font-size: 38px;
+  }
+  .rr-top-right {
+    gap: 6px;
+  }
+}
+@media (max-width: 760px) and (max-height: 640px) {
+  .rr-intro {
+    padding-top: 60vh;
   }
 }

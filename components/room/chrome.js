@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { roomStore, skillLabels } from '../../lib/roomStore';
 import TargetCursor from '../reactbits/TargetCursor';
 import { paletteOf, INK, WHITE } from '../../lib/palette';
 import { StickerSheet } from './StickerName';
 import Logo from './Logo';
+import MenuSheet from './MenuSheet';
 import { StatusLabel, ResumeLabel, SoundToggle } from './feedback';
 
 export const FOLIOS = 180;
@@ -294,10 +295,12 @@ export function TopBar({ onOpenResume }) {
   const [open, setOpen] = useState(false);
   const active = section === 'approach' ? 'intro' : section;
 
+  const close = useCallback(() => setOpen(false), []);
   const go = (e, id) => {
     e.preventDefault();
     setOpen(false);
-    scrollToId(id);
+    // Let the sheet's own effect restart the page scroll before moving it.
+    requestAnimationFrame(() => scrollToId(id));
   };
 
   return (
@@ -342,29 +345,14 @@ export function TopBar({ onOpenResume }) {
         </button>
       </div>
 
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            id="rr-menu"
-            className="rr-menu"
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            aria-label="Sections"
-          >
-            {NAV.map(([id, label], i) => (
-              <a key={id} href={pathOf(id)} onClick={(e) => go(e, id)}>
-                <span className="rr-nav-num">{String(i + 1).padStart(2, '0')}</span>
-                {label}
-              </a>
-            ))}
-            <button type="button" className="rr-btn" onClick={() => { setOpen(false); onOpenResume(); }}>
-              View résumé
-            </button>
-          </motion.nav>
-        )}
-      </AnimatePresence>
+      <MenuSheet
+        open={open}
+        items={NAV.map(([id, label]) => [id, label, pathOf(id)])}
+        active={active}
+        onGo={go}
+        onClose={close}
+        onOpenResume={onOpenResume}
+      />
     </header>
   );
 }

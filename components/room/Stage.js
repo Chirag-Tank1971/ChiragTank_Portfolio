@@ -575,8 +575,37 @@ function Particles({ N, reduced, pointer }) {
     let tx = mobile ? 0 : lx;
     // On phones the lab page is tall, so it sits higher and smaller.
     const labShape = /^[dtkm]\d$/.test(want);
-    const ty = mobile ? (want === 'brackets' ? 0.2 : labShape ? 1.1 : 0.75) : ly;
-    let tsc = mobile ? ls * (want === 'brackets' ? 0.42 : labShape ? 0.46 : 0.62) : ls;
+    // Skills on phones: the heading, chips and card fill the lower two thirds,
+    // so the object floats small in the band above them.
+    // Journey works the same way: the card pile fills the lower part.
+    const skillShape =
+      ['skills', 'journey', 'work'].includes(st.section) && !labShape && want !== 'portrait';
+    const short = size.height < 700;
+    // Journey and Work hold wide objects over a tall card: same band, smaller.
+    const journey = skillShape && st.section !== 'skills';
+    // Journey on a short phone has no free band, so its object tucks in
+    // behind the card pile instead of covering the heading.
+    const ty = mobile
+      ? want === 'brackets'
+        ? 0.2
+        : journey
+          ? short ? -0.2 : 1.6
+          : skillShape
+            ? short ? 1.45 : 1.1
+            : labShape ? 1.1 : 0.75
+      : ly;
+    let tsc = mobile
+      ? ls *
+        (want === 'brackets'
+          ? 0.42
+          : labShape
+            ? 0.46
+            : journey
+              ? short ? 0.3 : 0.34
+              : skillShape
+                ? short ? 0.32 : 0.4
+                : 0.62)
+      : ls;
     // A drawing fills the whole box (wider than the bust), so it sits smaller.
     if (want.startsWith('draw')) tsc *= mobile ? 0.68 : 0.86;
     if (!mobile && /^[pc]\d$/.test(want)) {

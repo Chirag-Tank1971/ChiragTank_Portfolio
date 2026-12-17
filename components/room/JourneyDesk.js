@@ -54,27 +54,54 @@ function Card({ m, idx, total, active, z, bounds, canDrag, reduce, onPick, onTop
     damping: 30,
   });
   const rotate = useTransform(() => base.get() + (reduce ? 0 : tilt.get()));
+  // 0..1 while a card is being dealt to the top: it rises off the desk.
+  const lift = useMotionValue(0);
+  const scale = useTransform(lift, [0, 1], [1, 1.06]);
+  const liftY = useTransform(lift, [0, 1], [0, -26]);
   const thrown = useRef(false);
   const downAt = useRef([0, 0]);
   const [flipped, setFlipped] = useState(false);
 
   // Becoming current: come back to the top of the pile. Leaving: return to
   // the pile, unless it was thrown somewhere, in which case it stays there.
+  const was = useRef(active);
   useEffect(() => {
+    const changed = was.current !== active;
+    was.current = active;
     if (active) thrown.current = false;
     if (thrown.current) return undefined;
     const to = active ? TOP : rest;
-    const t = reduce ? { duration: 0 } : SPRING;
-    const runs = [animate(x, to.x, t), animate(y, to.y, t), animate(base, to.r, t)];
+    if (reduce || !changed) {
+      x.set(to.x);
+      y.set(to.y);
+      base.set(to.r);
+      lift.set(0);
+      return undefined;
+    }
+    // A change of chapter is dealt, so it reads at a glance: the new card is
+    // pulled up out of the pile and slapped down on top; the old one tips
+    // back into the stack.
+    const runs = active
+      ? [
+          animate(lift, [0, 1, 0], { duration: 0.62, times: [0, 0.4, 1], ease: ['easeOut', 'easeIn'] }),
+          animate(x, [x.get(), rest.x * 4, to.x], { duration: 0.62, times: [0, 0.4, 1], ease: 'easeInOut' }),
+          animate(y, to.y, SPRING),
+          animate(base, [base.get(), rest.r * 3, to.r], { duration: 0.62, times: [0, 0.4, 1] }),
+        ]
+      : [
+          animate(x, to.x, SPRING),
+          animate(y, [y.get(), 18, to.y], { duration: 0.5, times: [0, 0.35, 1] }),
+          animate(base, to.r, SPRING),
+        ];
     return () => runs.forEach((r) => r.stop());
-  }, [active, rest, reduce, x, y, base]);
+  }, [active, rest, reduce, x, y, base, lift]);
 
   const points = m.points.length ? m.points : m.summary.replace(/\.$/, '').split(/, | and /);
 
   return (
     <motion.article
       className={`rr-jcard ${active ? 'is-top' : ''}`}
-      style={{ x, y, rotate, zIndex: z }}
+      style={{ x, y, top: liftY, rotate, scale, zIndex: z }}
       drag={canDrag}
       dragConstraints={bounds}
       dragElastic={0.16}
