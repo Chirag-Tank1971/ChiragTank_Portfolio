@@ -5,7 +5,7 @@ import TargetCursor from '../reactbits/TargetCursor';
 import { paletteOf, INK, WHITE } from '../../lib/palette';
 import { StickerSheet } from './StickerName';
 import Logo from './Logo';
-import MenuSheet from './MenuSheet';
+import MenuSheet, { INKS, TILTS } from './MenuSheet';
 import { StatusLabel, ResumeLabel, SoundToggle } from './feedback';
 
 export const FOLIOS = 180;
@@ -318,10 +318,18 @@ export function TopBar({ onOpenResume }) {
             onClick={(e) => go(e, id)}
             className={active === id ? 'is-active' : ''}
             aria-current={active === id ? 'true' : undefined}
+            style={{
+              '--paper': INKS[i % INKS.length][0],
+              '--type': INKS[i % INKS.length][1],
+              '--tilt': `${TILTS[i % TILTS.length] * 1.6}deg`,
+            }}
           >
             {active === id && <motion.span layoutId="rr-nav-hl" className="rr-nav-hl" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
-            <span className="rr-nav-num">{String(i + 1).padStart(2, '0')}</span>
-            <span className="rr-nav-label">{label}</span>
+            {/* Only this face pops up on hover; the link's hit area stays put. */}
+            <span className="rr-nav-face">
+              <span className="rr-nav-num">{String(i + 1).padStart(2, '0')}</span>
+              <span className="rr-nav-label">{label}</span>
+            </span>
           </a>
         ))}
       </nav>

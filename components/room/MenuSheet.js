@@ -11,14 +11,15 @@ import { sfx } from '../../lib/sfx';
    "you are here" stamp. The page stops scrolling while it is open.
    -------------------------------------------------------------------------- */
 
-// Sticker inks, cycled down the list: [paper, type].
-const INKS = [
+// Sticker inks, cycled down the list: [paper, type]. The desktop nav's links
+// turn into the same stickers on hover (chrome.js).
+export const INKS = [
   [RED, INK],
   [BLUE, WHITE],
   [SUN, INK],
   [GREEN, INK],
 ];
-const TILTS = [-3, 2.5, -1.5, 3, -2.5, 1.5, -3.5];
+export const TILTS = [-3, 2.5, -1.5, 3, -2.5, 1.5, -3.5];
 // Zigzag: how far in each sticker sits, as a share of the free width.
 const SHIFT = [0, 0.55, 0.2, 0.75, 0.1, 0.6, 0.3];
 
